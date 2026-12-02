@@ -44,6 +44,7 @@ h3{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)
 .row .i span{display:block;color:var(--dim);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rj{flex:none;height:42px;padding:0 14px;border-radius:12px;background:var(--join);color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center}
 .rj.tel{background:var(--call);color:var(--callink)}
+.rx{flex:none;width:36px;height:42px;border-radius:12px;background:var(--panel2);color:var(--muted);font-size:15px;display:grid;place-items:center}
 .hint{color:var(--dim);font-size:14px;padding:10px 2px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
 .card p{margin:0 0 10px;color:var(--muted);font-size:14px}
@@ -80,13 +81,18 @@ const todayISO=()=>iso(new Date()), tomorrowISO=()=>{ const d=new Date(); d.setD
 
 const LS_CFG='tb.cfg'; const cfg=load(LS_CFG,{}); cfg.baseId=cfg.baseId||'appdDTNBbVrp6hVOv';
 const CAL_TABLE='tblTL2OeN8b1k2J8W';
-let calendar=load('m.calendar',[]);
+const DEAD_TABLE='tblwBZkrsrzHUoaM9';   // DeadMeetings: 🗑 Delete future → hidden here; daily-calendar-refresh removes future instances in Google Calendar
+let calendar=load('m.calendar',[]), dead=load('mt.dead',[]);
+const normT=t=>String(t||'').trim().toLowerCase(); const isDead=e=>dead.some(d=>normT(d.title)===normT(e.title)&&(!d.from||e.date>=d.from));
+const AT=(path,opt={})=>fetch('https://api.airtable.com/v0/'+cfg.baseId+'/'+path,Object.assign({},opt,{headers:{Authorization:'Bearer '+cfg.apiKey,'Content-Type':'application/json'}}));
 async function fetchCalendar(){
   if(!cfg.apiKey) return calendar;
   try{ const u=new URL('https://api.airtable.com/v0/'+cfg.baseId+'/'+CAL_TABLE); u.searchParams.set('pageSize','100');
     u.searchParams.set('filterByFormula','OR({Date}="'+todayISO()+'",{Date}="'+tomorrowISO()+'")');
-    const r=await fetch(u,{headers:{Authorization:'Bearer '+cfg.apiKey}}); if(!r.ok) return calendar; const d=await r.json();
-    calendar=(d.records||[]).map(rec=>({title:flat(rec.fields.Title),when:flat(rec.fields.When),date:flat(rec.fields.Date),sort:+flat(rec.fields.Sort)||0,location:flat(rec.fields.Location),link:flat(rec.fields.Link)}));
+    const [r,rd]=await Promise.all([fetch(u,{headers:{Authorization:'Bearer '+cfg.apiKey}}),AT(DEAD_TABLE+'?pageSize=100').catch(()=>null)]);
+    if(rd&&rd.ok){ const dd=await rd.json(); dead=(dd.records||[]).map(x=>({title:flat(x.fields.Title),from:flat(x.fields.From)})); save('mt.dead',dead); }
+    if(!r.ok) return calendar; const d=await r.json();
+    calendar=(d.records||[]).map(rec=>({id:rec.id,title:flat(rec.fields.Title),when:flat(rec.fields.When),date:flat(rec.fields.Date),sort:+flat(rec.fields.Sort)||0,location:flat(rec.fields.Location),link:flat(rec.fields.Link)}));
     save('m.calendar',calendar); localStorage.setItem('mt.at',Date.now());
   }catch(e){}
   return calendar;
@@ -98,7 +104,7 @@ const CONF_TEL='tel:+19172683365', CONF_ROOM='https://meetings.dialpad.com/room/
 const CONF_CALLS=[[510,540,'🌅 8:30 conference call','8:30–9:00 AM'],[900,930,'☀️ Afternoon call','3:00–3:30 PM']];
 function mtgEnd(e){ const m=String(e.when||'').split(/[–—-]/)[1]; if(m){ const r=m.match(/(\d{1,2})(?::(\d\d))?\s*(AM|PM)?/i); if(r){ let h=+r[1]%12, mm=+(r[2]||0); const ap=(r[3]||'').toUpperCase(); if(ap==='PM'||(!ap&&h<7)) h+=12; const v=h*60+mm; if(v>(e.sort||0)) return v; } } return (e.sort||0)+30; }
 function meetingsFor(day){
-  const list=calendar.filter(e=>e.date===day).map(e=>Object.assign({},e,{start:+e.sort||0,end:mtgEnd(e)}));
+  const list=calendar.filter(e=>e.date===day&&!isDead(e)).map(e=>Object.assign({},e,{start:+e.sort||0,end:mtgEnd(e)}));
   const dw=new Date(day+'T12:00:00').getDay();
   if(dw>=1&&dw<=5){ CONF_CALLS.forEach(([s,e,t,when])=>{
     const isDp=x=>/dialpad/i.test((x.link||'')+' '+(x.location||''));
@@ -129,12 +135,26 @@ function draw(){
       <div class="acts">${joinBtn(hero,'jb')}${isConf(hero)?`<a class="db" href="${hero.dial||CONF_TEL}">📞 Dial-in</a>`:''}</div>
       ${now.length>1?`<div class="cd">+ ${now.length-1} more happening now</div>`:''}${isNow&&next?`<div class="cd">Then ${esc(next.title)} at ${hhmm(next.start)}</div>`:''}</div>`;
   } else h+=`<div class="big"><span class="tag">DONE</span><h2>No more meetings today</h2>${M.length?`<div class="w">Tomorrow starts ${hhmm(M[0].start)} · ${esc(M[0].title)}</div>`:''}</div>`;
-  const row=e=>`<div class="row${e.end<=cur&&e.date===todayISO()?' past':''}"><div class="t">${hhmm(e.start)}</div><div class="i"><b>${esc(e.title||'(untitled)')}</b>${e.location?`<span>${esc(e.location)}</span>`:''}</div>${joinBtn(e,'rj')}</div>`;
+  const row=e=>`<div class="row${e.end<=cur&&e.date===todayISO()?' past':''}"><div class="t">${hhmm(e.start)}</div><div class="i"><b>${esc(e.title||'(untitled)')}</b>${e.location?`<span>${esc(e.location)}</span>`:''}</div>${joinBtn(e,'rj')}${e.id?`<button class="rx" data-kill="${esc(e.id)}" title="Delete future" aria-label="Delete future">🗑</button>`:''}</div>`;
   h+='<h3>Today</h3>'+(T.length?T.map(row).join(''):'<div class="hint">No meetings today.</div>');
   if(M.length) h+='<h3>Tomorrow</h3>'+M.map(row).join('');
   const at=+localStorage.getItem('mt.at')||0;
   h+=`<div class="dial"><div><span>Dial-in · no PIN</span><a href="${CONF_TEL}"><b>${esc(DIAL_IN)}</b></a></div><span>${at?'Updated '+new Date(at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''}</span></div>`;
   O.innerHTML=h; O.querySelectorAll('[data-set]').forEach(b=>b.onclick=openSet);
+  O.querySelectorAll('[data-kill]').forEach(b=>b.onclick=()=>killFuture(b.dataset.kill));
+}
+/* 🗑 Delete future: meeting is dead → log it in DeadMeetings (from today on), drop its Calendar rows now.
+   daily-calendar-refresh then deletes the future instances in Google Calendar and never re-adds it. */
+async function killFuture(id){
+  const e=calendar.find(x=>x.id===id); if(!e) return;
+  if(!confirm('Delete future "'+(e.title||'(untitled)')+'"?\n\nRemoves it from here now and deletes the future meetings in Google Calendar on the next sync.')) return;
+  const from=todayISO(); dead.push({title:e.title,from}); save('mt.dead',dead);
+  const ids=calendar.filter(x=>normT(x.title)===normT(e.title)&&x.id).map(x=>x.id);
+  calendar=calendar.filter(x=>!ids.includes(x.id)); save('m.calendar',calendar); draw();
+  try{ const r=await AT(DEAD_TABLE,{method:'POST',body:JSON.stringify({records:[{fields:{Title:e.title,From:from}}]})});
+    if(!r.ok) throw new Error('save '+r.status);
+    for(let i=0;i<ids.length;i+=10) await AT(CAL_TABLE+'?'+ids.slice(i,i+10).map(x=>'records[]='+x).join('&'),{method:'DELETE'});
+  }catch(err){ alert('Could not save the delete ('+err.message+'). Check the Airtable token in ⚙︎.'); }
 }
 function openSet(){ $('#sheet').innerHTML=`<h3 style="margin-top:0">Settings</h3>
   <label>Airtable token</label><input class="fld" id="k" type="password" placeholder="pat…" value="${esc(cfg.apiKey||'')}" autocomplete="off">
