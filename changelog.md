@@ -307,3 +307,4 @@
 - 2026-11-26 13:58  Email: Archive all is per subcategory only (header + bottom); category-level Archive all removed except Not sorted yet
 - 2026-11-26 13:53  Email: category column capped at half width (phone stays full width)
 - 2026-11-26 13:58  Email month view: Archive groups same-sender emails into one folded line with count; tap to expand
+- 2026-12-02 20:12  Mac menu bar: next meeting + Join (SwiftBar plugin mac/meetings.1m.js)

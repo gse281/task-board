@@ -1,0 +1,127 @@
+#!/usr/bin/osascript -l JavaScript
+// <xbar.title>Next meeting</xbar.title>
+// <xbar.desc>Next meeting + Join in the Mac menu bar. Same list as the iPhone Meetings screen (Airtable Calendar table + the weekday 8:30 / 3:00 Dialpad calls).</xbar.desc>
+// <swiftbar.hideRunInTerminal>true</swiftbar.hideRunInTerminal>
+// <swiftbar.hideLastUpdated>false</swiftbar.hideLastUpdated>
+// <swiftbar.hideDisablePlugin>true</swiftbar.hideDisablePlugin>
+// <swiftbar.hideSwiftBar>true</swiftbar.hideSwiftBar>
+//
+// Refreshes every minute (the ".1m." in the file name).
+// Airtable token: kept in the Mac Keychain under the name "tb-airtable" — never in this file.
+// Rules mirror meet/index.html (meetingsFor, joinHref, mtgEnd). Change them there and here together.
+
+const BASE = 'appdDTNBbVrp6hVOv';
+const CAL_TABLE = 'tblTL2OeN8b1k2J8W';
+const DEAD_TABLE = 'tblwBZkrsrzHUoaM9';
+const DIAL_IN = '917-268-3365';
+const CONF_TEL = 'tel:+19172683365', CONF_ROOM = 'https://meetings.dialpad.com/room/rbenjamini';
+const CONF_CALLS = [[510, 540, '🌅 8:30 conference call', '8:30–9:00 AM'], [900, 930, '☀️ Afternoon call', '3:00–3:30 PM']];
+const PAGE = 'https://gse281.github.io/task-board/meet/';
+const MAX = 28;   // menu bar title length
+
+/* ---------- small helpers ---------- */
+const pad = n => String(n).padStart(2, '0');
+const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const flat = v => Array.isArray(v) ? v.join(', ') : (v == null ? '' : String(v));
+const normT = t => String(t || '').trim().toLowerCase();
+const hhmm = m => { let h = Math.floor(m / 60), mm = m % 60; const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + (mm ? ':' + pad(mm) : '') + ' ' + ap; };
+const clip = (s, n) => s.length > n ? s.slice(0, n - 1).trim() + '…' : s;
+const clean = s => String(s || '').replace(/\|/g, '／').replace(/[\r\n]+/g, ' ').trim();   // "|" is SwiftBar's separator
+const q = s => "'" + String(s).replace(/'/g, '%27') + "'";
+
+function mtgEnd(e) {
+  const m = String(e.when || '').split(/[–—-]/)[1];
+  if (m) { const r = m.match(/(\d{1,2})(?::(\d\d))?\s*(AM|PM)?/i);
+    if (r) { let h = +r[1] % 12, mm = +(r[2] || 0); const ap = (r[3] || '').toUpperCase(); if (ap === 'PM' || (!ap && h < 7)) h += 12; const v = h * 60 + mm; if (v > (e.sort || 0)) return v; } }
+  return (e.sort || 0) + 30;
+}
+const isDp = x => /dialpad/i.test((x.link || '') + ' ' + (x.location || ''));
+const isConf = e => !!(e && (e.conf || isDp(e)));
+function joinHref(e) {
+  if (isConf(e)) return CONF_ROOM;
+  if (e.link && /^(https?:|tel:)/i.test(e.link)) return e.link;
+  const m = (e.location || '').match(/https?:\/\/\S+/); if (m) return m[0];
+  const digits = (e.location || '').replace(/[^\d]/g, ''); return digits.length >= 10 ? 'tel:' + digits : '';
+}
+function meetingsFor(calendar, dead, day) {
+  const isDead = e => dead.some(d => normT(d.title) === normT(e.title) && (!d.from || e.date >= d.from));
+  const list = calendar.filter(e => e.date === day && !isDead(e)).map(e => Object.assign({}, e, { start: +e.sort || 0, end: mtgEnd(e) }));
+  const dw = new Date(day + 'T12:00:00').getDay();
+  if (dw >= 1 && dw <= 5) CONF_CALLS.forEach(([s, en, t, when]) => {
+    const hit = list.find(x => x.start < en && x.end > s) || list.find(x => isDp(x) && Math.abs(x.start - s) <= 90);
+    if (hit) { if (!hit.link || isDp(hit) || /^tel:/i.test(hit.link)) { hit.link = CONF_ROOM; hit.dial = CONF_TEL; hit.conf = 1; } return; }
+    list.push({ title: t, when, date: day, start: s, end: en, location: 'Dialpad · dial-in ' + DIAL_IN + ' (no PIN)', link: CONF_ROOM, dial: CONF_TEL, conf: 1 });
+  });
+  return list.sort((a, b) => a.start - b.start);
+}
+
+/* ---------- menu text ---------- */
+function render(data, now, stale) {
+  const today = iso(now), t2 = new Date(now); t2.setDate(t2.getDate() + 1); const tomorrow = iso(t2);
+  const cur = now.getHours() * 60 + now.getMinutes();
+  const T = meetingsFor(data.calendar, data.dead, today), M = meetingsFor(data.calendar, data.dead, tomorrow);
+  const live = T.find(e => e.start - 5 <= cur && cur < e.end);
+  const next = T.find(e => e.start > cur && e !== live);
+  const hero = live || next;
+  const out = [];
+
+  if (!hero) out.push('▣ ' + (M.length ? 'Tmrw ' + hhmm(M[0].start) + ' ' + clip(clean(M[0].title), MAX - 12) : 'No more meetings') + ' | size=13');
+  else {
+    const mins = hero.start - cur;
+    const lead = live ? (cur < hero.start ? '● in ' + mins + 'm ' : '● ') : (mins <= 60 ? 'in ' + mins + 'm ' : hhmm(hero.start) + ' ');
+    out.push(lead + clip(clean(hero.title), MAX) + ' | size=13' + (live ? ' color=#e8590c,#ff922b' : ''));
+  }
+  out.push('---');
+
+  if (hero) {
+    const h = joinHref(hero);
+    out.push(clean(hero.title) + ' | size=14');
+    out.push(clean(hero.when || hhmm(hero.start)) + (hero.location && !isConf(hero) ? '  ·  ' + clip(clean(hero.location), 40) : '') + ' | size=12 color=#868e96');
+    if (h) out.push('▶ Join | href=' + q(h) + ' size=14');
+    if (isConf(hero)) out.push('📞 Dial-in ' + DIAL_IN + ' | href=' + q(hero.dial || CONF_TEL));
+    out.push('---');
+  }
+
+  const row = (e, past) => {
+    const h = joinHref(e), label = clean((e.when || hhmm(e.start)).replace(/\s+/g, ' ')) + '   ' + clean(e.title);
+    return label + ' |' + (h ? ' href=' + q(h) : '') + (past ? ' color=#adb5bd' : '') + ' size=13';
+  };
+  out.push('TODAY | size=11 color=#868e96');
+  if (T.length) T.forEach(e => out.push(row(e, e.end <= cur))); else out.push('No meetings | color=#868e96');
+  if (M.length) { out.push('TOMORROW | size=11 color=#868e96'); M.forEach(e => out.push(row(e, false))); }
+  out.push('---');
+  if (stale) out.push('⚠︎ ' + stale + ' | color=#e03131 size=12');
+  out.push('Open Meetings page | href=' + q(PAGE));
+  out.push('Refresh | refresh=true');
+  return out.join('\n');
+}
+
+/* ---------- Mac side (osascript); skipped when the logic is tested under node ---------- */
+function run() {
+  const app = Application.currentApplication(); app.includeStandardAdditions = true;
+  const sh = c => app.doShellScript(c).replace(/\r/g, '\n');
+  const cache = sh('echo "$HOME"') + '/Library/Caches/tb-meetings.json';
+  const readCache = () => { try { const s = $.NSString.stringWithContentsOfFileEncodingError(cache, $.NSUTF8StringEncoding, null); return s.isNil() ? null : JSON.parse(s.js); } catch (e) { return null; } };
+  const now = new Date(), today = iso(now), t2 = new Date(now); t2.setDate(t2.getDate() + 1);
+  let token = '';
+  try { token = sh('security find-generic-password -s tb-airtable -w'); } catch (e) {}
+  if (!token) return '▣ Set up | color=#e03131\n---\nAdd your Airtable token to the Keychain:\nIn Terminal run: security add-generic-password -a "$USER" -s tb-airtable -w | font=Menlo size=11\nThen paste the token (Tasks app ⚙︎ has it).\nRefresh | refresh=true';
+  const get = path => JSON.parse(sh('/usr/bin/curl -s -m 15 -H "Authorization: Bearer $(security find-generic-password -s tb-airtable -w)" ' + q('https://api.airtable.com/v0/' + BASE + '/' + path)));
+  let data = null, stale = '';
+  try {
+    const f = encodeURIComponent('OR({Date}="' + today + '",{Date}="' + iso(t2) + '")');
+    const c = get(CAL_TABLE + '?pageSize=100&filterByFormula=' + f);
+    if (c.error) throw new Error(c.error.type || c.error);
+    let dead = [];
+    try { dead = (get(DEAD_TABLE + '?pageSize=100').records || []).map(x => ({ title: flat(x.fields.Title), from: flat(x.fields.From) })); } catch (e) {}
+    data = { at: Date.now(), dead, calendar: (c.records || []).map(r => ({ title: flat(r.fields.Title), when: flat(r.fields.When), date: flat(r.fields.Date), sort: +flat(r.fields.Sort) || 0, location: flat(r.fields.Location), link: flat(r.fields.Link) })) };
+    $(JSON.stringify(data)).writeToFileAtomicallyEncodingError(cache, true, $.NSUTF8StringEncoding, null);
+  } catch (e) {
+    data = readCache();
+    stale = /AUTH|INVALID_PERMISSIONS|NOT_FOUND/i.test(String(e.message)) ? 'Airtable token rejected — re-add it in the Keychain' : 'Offline — showing ' + (data ? 'the list from ' + new Date(data.at).toLocaleTimeString() : 'nothing');
+    if (!data) return '▣ Offline\n---\n' + stale + '\nRefresh | refresh=true';
+  }
+  return render(data, now, stale);
+}
+
+if (typeof module !== 'undefined') module.exports = { render, meetingsFor, joinHref, mtgEnd };
