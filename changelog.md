@@ -312,3 +312,4 @@
 - 2026-12-02 21:34  Mac menu bar: shorter titles so they fit next to the notch
 - 2026-12-02 22:23  Mac Today plugin: fix blank menu bar item (~~~ before each frame)
 - 2026-12-02 22:25  Mac Today plugin: now a plain 2-second plugin (todos.2s.js) instead of streamable
+- 2026-12-02 22:31  Mac Today plugin: Airtable read in the background, today's items only (was timing out)

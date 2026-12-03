@@ -75,34 +75,50 @@ function frame(data, now, tick, note) {
   return out.join('\n');
 }
 
-function run() {
+// Each 2-second run only draws from the cache. When the cache is older than 5 min it starts
+// "todos.2s.js fetch" in the background (a lock file stops a second one), so a slow Airtable read
+// never makes a run go over its 2 seconds.
+function run(argv) {
   const app = Application.currentApplication(); app.includeStandardAdditions = true;
   const sh = c => app.doShellScript(c).replace(/\r/g, '\n');
-  const cache = sh('echo "$HOME"') + '/Library/Caches/tb-todos.json';
+  const home = sh('echo "$HOME"'), cache = home + '/Library/Caches/tb-todos.json', lock = cache + '.lock';
   const readCache = () => { try { const s = $.NSString.stringWithContentsOfFileEncodingError(cache, $.NSUTF8StringEncoding, null); return s.isNil() ? null : JSON.parse(s.js); } catch (e) { return null; } };
-  const tick = Math.floor(Date.now() / TICK);
-  let data = readCache();
-  if (data && Date.now() - data.at < FETCH_EVERY) return frame(data, new Date(), tick, data.note || '');
+  const write = d => $(JSON.stringify(d)).writeToFileAtomicallyEncodingError(cache, true, $.NSUTF8StringEncoding, null);
 
-  let token = ''; try { token = sh('security find-generic-password -s tb-airtable -w'); } catch (e) {}
-  if (!token) return '✓ Set up | color=#e03131\n---\nAdd your Airtable token to the Keychain (same as Meetings):\nsecurity add-generic-password -a "$USER" -s tb-airtable -w | font=Menlo size=11';
-  const formula = encodeURIComponent("AND(OR({Status}='Open',{Status}=BLANK()),OR({DoDate}!='',{ReminderAt}!='',{Section}='calls',{Type}='call'))");
-  const fieldQ = FIELDS.map(f => 'fields%5B%5D=' + encodeURIComponent(f)).join('&');
-  let note = '';
-  try { let off = '', recs = [];
-    for (let g = 0; g < 30; g++) {
-      const url = 'https://api.airtable.com/v0/' + BASE + '/' + ITEMS + '?pageSize=100&filterByFormula=' + formula + '&' + fieldQ + (off ? '&offset=' + off : '');
-      const d = JSON.parse(sh('/usr/bin/curl -s -m 20 -H "Authorization: Bearer $(security find-generic-password -s tb-airtable -w)" ' + q(url)));
-      if (d.error) throw new Error(d.error.type || d.error);
-      recs = recs.concat(d.records || []); off = d.offset; if (!off) break;
+  if (argv && argv[0] === 'fetch') {
+    let data = readCache(), note = '';
+    try {
+      const t2 = new Date(); t2.setDate(t2.getDate() + 1); const tm = iso(t2);
+      const formula = encodeURIComponent("AND(OR({Status}='Open',{Status}=BLANK()),OR(AND({DoDate}!='',IS_BEFORE({DoDate},'" + tm + "')),AND({ReminderAt}!='',IS_BEFORE({ReminderAt},'" + tm + "'))))");
+      const fieldQ = FIELDS.map(f => 'fields%5B%5D=' + encodeURIComponent(f)).join('&');
+      let off = '', recs = [];
+      for (let g = 0; g < 30; g++) {
+        const url = 'https://api.airtable.com/v0/' + BASE + '/' + ITEMS + '?pageSize=100&filterByFormula=' + formula + '&' + fieldQ + (off ? '&offset=' + off : '');
+        const d = JSON.parse(sh('/usr/bin/curl -s -m 20 -H "Authorization: Bearer $(security find-generic-password -s tb-airtable -w)" ' + q(url)));
+        if (d.error) throw new Error(d.error.type || d.error);
+        recs = recs.concat(d.records || []); off = d.offset; if (!off) break;
+      }
+      data = { at: Date.now(), tasks: recs.map(toTask) };
+    } catch (e) {
+      note = /AUTH|PERMISSION|NOT_FOUND/i.test(String(e.message)) ? 'Airtable token rejected' : 'Offline — last list kept';
+      data = Object.assign(data || { tasks: [] }, { at: Date.now(), note });   // retry in 5 min, not every 2 s
     }
-    data = { at: Date.now(), tasks: recs.map(toTask) };
-  } catch (e) {
-    note = /AUTH|PERMISSION|NOT_FOUND/i.test(String(e.message)) ? 'Airtable token rejected' : 'Offline — last list kept';
-    data = Object.assign(data || { tasks: [] }, { at: Date.now(), note });   // retry in 5 min, not every 2 s
+    write(data); try { sh('rm -f ' + q(lock)); } catch (e) {}
+    return '';
   }
-  $(JSON.stringify(data)).writeToFileAtomicallyEncodingError(cache, true, $.NSUTF8StringEncoding, null);
-  return frame(data, new Date(), tick, note);
+
+  const data = readCache();
+  if (!data || Date.now() - data.at > FETCH_EVERY) {
+    let tok = ''; try { tok = sh('security find-generic-password -s tb-airtable -w'); } catch (e) {}
+    if (!tok) return '✓ Set up | color=#e03131\n---\nAdd your Airtable token to the Keychain (same as Meetings):\nsecurity add-generic-password -a "$USER" -s tb-airtable -w | font=Menlo size=11';
+    const busy = sh('[ -f ' + q(lock) + ' ] && [ $(( $(date +%s) - $(stat -f %m ' + q(lock) + ') )) -lt 90 ] && echo y || echo n') === 'y';
+    if (!busy) {
+      const me = sh('echo "${SWIFTBAR_PLUGIN_PATH:-$HOME/SwiftBar/todos.2s.js}"');
+      sh('touch ' + q(lock) + '; nohup /usr/bin/osascript -l JavaScript ' + q(me) + ' fetch >/dev/null 2>&1 &');
+    }
+  }
+  if (!data) return '⏳ | size=13\n---\nLoading today\'s calls and tasks…';
+  return frame(data, new Date(), Math.floor(Date.now() / TICK), data.note || '');
 }
 
 if (typeof module !== 'undefined') module.exports = { frame, today, toTask };
