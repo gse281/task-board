@@ -75,9 +75,9 @@ function frame(data, now, tick, note) {
   return out.join('\n');
 }
 
-// Each 2-second run draws from the cache; when the cache is older than 5 min that run reads
-// Airtable first (today's items only, normally one page). No background process: SwiftBar waits
-// for a plugin's output to close, and a background child kept it open.
+// Each 2-second run only draws from the cache. When the cache is older than 5 min it starts
+// "todos.2s.js fetch" in the background (a lock file stops a second one), so a slow Airtable read
+// never makes a run go over its 2 seconds.
 function run(argv) {
   const app = Application.currentApplication(); app.includeStandardAdditions = true;
   const sh = c => app.doShellScript(c).replace(/\r/g, '\n');
@@ -94,7 +94,7 @@ function run(argv) {
       let off = '', recs = [];
       for (let g = 0; g < 30; g++) {
         const url = 'https://api.airtable.com/v0/' + BASE + '/' + ITEMS + '?pageSize=100&filterByFormula=' + formula + '&' + fieldQ + (off ? '&offset=' + off : '');
-        const d = JSON.parse(sh('/usr/bin/curl -s -m 8 -H "Authorization: Bearer $(security find-generic-password -s tb-airtable -w)" ' + q(url)));
+        const d = JSON.parse(sh('/usr/bin/curl -s -m 20 -H "Authorization: Bearer $(security find-generic-password -s tb-airtable -w)" ' + q(url)));
         if (d.error) throw new Error(d.error.type || d.error);
         recs = recs.concat(d.records || []); off = d.offset; if (!off) break;
       }
@@ -107,13 +107,15 @@ function run(argv) {
     return '';
   }
 
-  let data = readCache();
+  const data = readCache();
   if (!data || Date.now() - data.at > FETCH_EVERY) {
     let tok = ''; try { tok = sh('security find-generic-password -s tb-airtable -w'); } catch (e) {}
     if (!tok) return '✓ Set up | color=#e03131\n---\nAdd your Airtable token to the Keychain (same as Meetings):\nsecurity add-generic-password -a "$USER" -s tb-airtable -w | font=Menlo size=11';
-    // Read inline (today's items only = one small page). The lock stops a second run reading at the same time.
-    const busy = sh('[ -f ' + q(lock) + ' ] && [ $(( $(date +%s) - $(stat -f %m ' + q(lock) + ') )) -lt 60 ] && echo y || echo n') === 'y';
-    if (!busy) { sh('touch ' + q(lock)); run(['fetch']); data = readCache(); }
+    const busy = sh('[ -f ' + q(lock) + ' ] && [ $(( $(date +%s) - $(stat -f %m ' + q(lock) + ') )) -lt 90 ] && echo y || echo n') === 'y';
+    if (!busy) {
+      const me = sh('echo "${SWIFTBAR_PLUGIN_PATH:-$HOME/SwiftBar/todos.2s.js}"');
+      sh('touch ' + q(lock) + '; nohup /usr/bin/osascript -l JavaScript ' + q(me) + ' fetch >/dev/null 2>&1 &');
+    }
   }
   if (!data) return '⏳ | size=13\n---\nLoading today\'s calls and tasks…';
   return frame(data, new Date(), Math.floor(Date.now() / TICK), data.note || '');
