@@ -18,6 +18,7 @@ const CONF_TEL = 'tel:+19172683365', CONF_ROOM = 'https://meetings.dialpad.com/r
 const CONF_CALLS = [[510, 540, '🌅 8:30 conference call', '8:30–9:00 AM'], [900, 930, '☀️ Afternoon call', '3:00–3:30 PM']];
 const PAGE = 'https://gse281.github.io/task-board/meet/';
 const MAX = 28;   // menu bar title length
+let CACHE = () => '/tmp/tb-meetings.json';
 
 /* ---------- small helpers ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -92,7 +93,7 @@ function render(data, now, stale) {
   out.push('---');
   if (stale) out.push('⚠︎ ' + stale + ' | color=#e03131 size=12');
   out.push('Open Meetings page | href=' + q(PAGE));
-  out.push('Refresh | refresh=true');
+  out.push('Refresh now | bash=/bin/rm param1=-f param2=' + q(CACHE()) + ' terminal=false refresh=true');
   return out.join('\n');
 }
 
@@ -101,6 +102,7 @@ function run() {
   const app = Application.currentApplication(); app.includeStandardAdditions = true;
   const sh = c => app.doShellScript(c).replace(/\r/g, '\n');
   const cache = sh('echo "$HOME"') + '/Library/Caches/tb-meetings.json';
+  CACHE = () => cache;
   const readCache = () => { try { const s = $.NSString.stringWithContentsOfFileEncodingError(cache, $.NSUTF8StringEncoding, null); return s.isNil() ? null : JSON.parse(s.js); } catch (e) { return null; } };
   const now = new Date(), today = iso(now), t2 = new Date(now); t2.setDate(t2.getDate() + 1);
   let token = '';
@@ -108,6 +110,8 @@ function run() {
   if (!token) return '▣ Set up | color=#e03131\n---\nAdd your Airtable token to the Keychain:\nIn Terminal run: security add-generic-password -a "$USER" -s tb-airtable -w | font=Menlo size=11\nThen paste the token (Tasks app ⚙︎ has it).\nRefresh | refresh=true';
   const get = path => JSON.parse(sh('/usr/bin/curl -s -m 15 -H "Authorization: Bearer $(security find-generic-password -s tb-airtable -w)" ' + q('https://api.airtable.com/v0/' + BASE + '/' + path)));
   let data = null, stale = '';
+  const cached = readCache();   // Airtable is read every 5 min at most (monthly API limits); the menu still redraws every minute
+  if (cached && Date.now() - cached.at < 5 * 60e3) return render(cached, now, '');
   try {
     const f = encodeURIComponent('OR({Date}="' + today + '",{Date}="' + iso(t2) + '")');
     const c = get(CAL_TABLE + '?pageSize=100&filterByFormula=' + f);

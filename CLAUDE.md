@@ -32,7 +32,7 @@ Rules:
 | Meetings | `meet/` | meetings-only page, also its own iPhone Home Screen app |
 | AIOS map | `aios.html` + `aios-data.js` | snapshot in `aios-data.js`; to-dos, feeds and health load live |
 | iPhone Tasks | `m/` | own service worker |
-| Mac menu bar: next meeting | `mac/meetings.1m.js` | SwiftBar plugin (JXA). Same meeting rules as `meet/index.html`, change both together. Token in Keychain `tb-airtable` |
+| Mac menu bar | `mac/meetings.1m.js`, `mac/todos.js` | SwiftBar plugins (JXA). Meetings: same rules as `meet/index.html`. Today: rotates today's calls + tasks, a due call flashes; rules as `m/index.html` (todayTasks, isCallTask). Change both sides together. Airtable read every 5 min max. Token in Keychain `tb-airtable` |
 
 - The top-right page links are `nav.js` on every page. Add or reorder a page there, nowhere else.
 - Bump the `?v=` on a script tag when you change that script.
