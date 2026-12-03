@@ -17,7 +17,7 @@ const DIAL_IN = '917-268-3365';
 const CONF_TEL = 'tel:+19172683365', CONF_ROOM = 'https://meetings.dialpad.com/room/rbenjamini';
 const CONF_CALLS = [[510, 540, '🌅 8:30 conference call', '8:30–9:00 AM'], [900, 930, '☀️ Afternoon call', '3:00–3:30 PM']];
 const PAGE = 'https://gse281.github.io/task-board/meet/';
-const MAX = 28;   // menu bar title length
+const MAX = 16;   // menu bar title length (kept short: a full menu bar hides items behind the notch)
 let CACHE = () => '/tmp/tb-meetings.json';
 
 /* ---------- small helpers ---------- */
@@ -66,10 +66,10 @@ function render(data, now, stale) {
   const hero = live || next;
   const out = [];
 
-  if (!hero) out.push('▣ ' + (M.length ? 'Tmrw ' + hhmm(M[0].start) + ' ' + clip(clean(M[0].title), MAX - 12) : 'No more meetings') + ' | size=13');
+  if (!hero) out.push('▣ ' + (M.length ? 'Tmrw ' + hhmm(M[0].start).replace(/ (A|P)M/, (x, y) => y.toLowerCase()) : 'Done') + ' | size=13');
   else {
     const mins = hero.start - cur;
-    const lead = live ? (cur < hero.start ? '● in ' + mins + 'm ' : '● ') : (mins <= 60 ? 'in ' + mins + 'm ' : hhmm(hero.start) + ' ');
+    const lead = live ? (cur < hero.start ? '● in ' + mins + 'm ' : '● ') : (mins <= 60 ? mins + 'm ' : hhmm(hero.start).replace(/ (A|P)M/, (x, y) => y.toLowerCase()) + ' ');
     out.push(lead + clip(clean(hero.title), MAX) + ' | size=13' + (live ? ' color=#e8590c,#ff922b' : ''));
   }
   out.push('---');

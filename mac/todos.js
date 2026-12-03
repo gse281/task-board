@@ -14,7 +14,7 @@ const BASE = 'appdDTNBbVrp6hVOv', ITEMS = 'tblLpOdHqxoP3siYk';
 const FIELDS = ['Task', 'Status', 'Section', 'Type', 'DoDate', 'ReminderAt', 'Phone', 'Project'];
 const FETCH_EVERY = 5 * 60e3, ROTATE_EVERY = 6e3, TICK = 0.6;   // ms, ms, seconds
 const DUE_AHEAD = 5;    // a timed call starts flashing this many minutes before its time
-const MAX = 34;
+const MAX = 18;   // kept short: a full menu bar hides items behind the notch
 const FOCUS = 'https://gse281.github.io/task-board/';
 const CALL_RE = /^\s*(?:📞|(?:call(?:\s*back)?|callback|cb|ring|phone|dial|tel|fu\s+call|follow[\s-]?up\s+call|c(?=\s+(?!of\b|o\b)[a-z]))\b)/i;
 
@@ -54,9 +54,9 @@ function frame(data, now, tick, note) {
     out.push((on ? '🔴 ' : '⚪️ ') + clip(clean(t.name), MAX) + (on ? ' | color=#e03131,#ff6b6b' : ' | color=#868e96,#adb5bd') + ' size=13');
   } else {
     const ring = [...L.calls, ...L.todo];
-    if (!ring.length) out.push('✓ Clear today | size=13');
+    if (!ring.length) out.push('✓ | size=13');
     else { const i = Math.floor(now / ROTATE_EVERY) % ring.length, t = ring[i];
-      out.push(clip(label(t), MAX) + '  ' + (i + 1) + '/' + ring.length + ' | size=13' + (isCall(t) ? ' color=#1c7ed6,#74c0fc' : '')); }
+      out.push(clip(label(t), MAX) + ' | size=13' + (isCall(t) ? ' color=#1c7ed6,#74c0fc' : '')); }
   }
   out.push('---');
   const row = (t, extra) => { const h = telOf(t); return clean(t.name) + (extra ? '   ' + extra : '') + (t.project ? '  · ' + clip(clean(t.project), 20) : '') +
