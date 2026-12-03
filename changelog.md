@@ -310,3 +310,4 @@
 - 2026-12-02 20:12  Mac menu bar: next meeting + Join (SwiftBar plugin mac/meetings.1m.js)
 - 2026-12-02 20:19  Mac menu bar: Today plugin (mac/todos.js) rotates today's calls + tasks, due calls flash; meetings plugin reads Airtable every 5 min max
 - 2026-12-02 21:34  Mac menu bar: shorter titles so they fit next to the notch
+- 2026-12-02 22:23  Mac Today plugin: fix blank menu bar item (~~~ before each frame)

@@ -80,7 +80,7 @@ function run() {
   const app = Application.currentApplication(); app.includeStandardAdditions = true;
   const sh = c => app.doShellScript(c).replace(/\r/g, '\n');
   const stdout = $.NSFileHandle.fileHandleWithStandardOutput;
-  const emit = s => stdout.writeData($(s + '\n~~~\n').dataUsingEncoding($.NSUTF8StringEncoding));
+  const emit = s => stdout.writeData($('~~~\n' + s + '\n').dataUsingEncoding($.NSUTF8StringEncoding));   // SwiftBar clears at ~~~, so it goes BEFORE each frame
   let token = ''; try { token = sh('security find-generic-password -s tb-airtable -w'); } catch (e) {}
   if (!token) { emit('✓ Set up | color=#e03131\n---\nAdd your Airtable token to the Keychain (same as Meetings):\nsecurity add-generic-password -a "$USER" -s tb-airtable -w | font=Menlo size=11'); delay(3600); return; }
 
