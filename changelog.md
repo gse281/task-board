@@ -315,3 +315,4 @@
 - 2026-12-02 22:31  Mac Today plugin: Airtable read in the background, today's items only (was timing out)
 - 2026-12-02 22:33  Mac Today plugin: no background loader (it kept SwiftBar waiting)
 - 2026-12-02 22:36  Mac Today plugin: back to the background-loader version (the inline one broke it)
+- 2026-12-02 22:38  Mac menu bar: one-line installer mac/install.sh (any Mac; rerun to update)
