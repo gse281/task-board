@@ -1,18 +1,17 @@
 #!/usr/bin/osascript -l JavaScript
 // <xbar.title>Today</xbar.title>
 // <xbar.desc>Today's tasks and calls take turns in the Mac menu bar; a call that is due flashes.</xbar.desc>
-// <swiftbar.type>streamable</swiftbar.type>
 // <swiftbar.hideRunInTerminal>true</swiftbar.hideRunInTerminal>
 // <swiftbar.hideDisablePlugin>true</swiftbar.hideDisablePlugin>
 // <swiftbar.hideSwiftBar>true</swiftbar.hideSwiftBar>
 //
-// Streamable: runs all the time and redraws itself (rotation + flashing).
+// Runs every 2 s (the ".2s." in the file name): each run is one frame, so the rotation and the flashing come from the clock.
 // Airtable is read every 5 minutes only (monthly API limits). Token: Keychain "tb-airtable", same as meetings.1m.js.
 // Today / call rules mirror m/index.html (todayTasks, isCallTask, callWhen, CALL_RE). Change them there and here together.
 
 const BASE = 'appdDTNBbVrp6hVOv', ITEMS = 'tblLpOdHqxoP3siYk';
 const FIELDS = ['Task', 'Status', 'Section', 'Type', 'DoDate', 'ReminderAt', 'Phone', 'Project'];
-const FETCH_EVERY = 5 * 60e3, ROTATE_EVERY = 6e3, TICK = 0.6;   // ms, ms, seconds
+const FETCH_EVERY = 5 * 60e3, ROTATE_EVERY = 6e3, TICK = 2e3;   // ms
 const DUE_AHEAD = 5;    // a timed call starts flashing this many minutes before its time
 const MAX = 18;   // kept short: a full menu bar hides items behind the notch
 const FOCUS = 'https://gse281.github.io/task-board/';
@@ -79,32 +78,31 @@ function frame(data, now, tick, note) {
 function run() {
   const app = Application.currentApplication(); app.includeStandardAdditions = true;
   const sh = c => app.doShellScript(c).replace(/\r/g, '\n');
-  const stdout = $.NSFileHandle.fileHandleWithStandardOutput;
-  const emit = s => stdout.writeData($('~~~\n' + s + '\n').dataUsingEncoding($.NSUTF8StringEncoding));   // SwiftBar clears at ~~~, so it goes BEFORE each frame
-  let token = ''; try { token = sh('security find-generic-password -s tb-airtable -w'); } catch (e) {}
-  if (!token) { emit('✓ Set up | color=#e03131\n---\nAdd your Airtable token to the Keychain (same as Meetings):\nsecurity add-generic-password -a "$USER" -s tb-airtable -w | font=Menlo size=11'); delay(3600); return; }
+  const cache = sh('echo "$HOME"') + '/Library/Caches/tb-todos.json';
+  const readCache = () => { try { const s = $.NSString.stringWithContentsOfFileEncodingError(cache, $.NSUTF8StringEncoding, null); return s.isNil() ? null : JSON.parse(s.js); } catch (e) { return null; } };
+  const tick = Math.floor(Date.now() / TICK);
+  let data = readCache();
+  if (data && Date.now() - data.at < FETCH_EVERY) return frame(data, new Date(), tick, data.note || '');
 
+  let token = ''; try { token = sh('security find-generic-password -s tb-airtable -w'); } catch (e) {}
+  if (!token) return '✓ Set up | color=#e03131\n---\nAdd your Airtable token to the Keychain (same as Meetings):\nsecurity add-generic-password -a "$USER" -s tb-airtable -w | font=Menlo size=11';
   const formula = encodeURIComponent("AND(OR({Status}='Open',{Status}=BLANK()),OR({DoDate}!='',{ReminderAt}!='',{Section}='calls',{Type}='call'))");
   const fieldQ = FIELDS.map(f => 'fields%5B%5D=' + encodeURIComponent(f)).join('&');
-  const load = () => { let off = '', recs = [];
+  let note = '';
+  try { let off = '', recs = [];
     for (let g = 0; g < 30; g++) {
       const url = 'https://api.airtable.com/v0/' + BASE + '/' + ITEMS + '?pageSize=100&filterByFormula=' + formula + '&' + fieldQ + (off ? '&offset=' + off : '');
       const d = JSON.parse(sh('/usr/bin/curl -s -m 20 -H "Authorization: Bearer $(security find-generic-password -s tb-airtable -w)" ' + q(url)));
       if (d.error) throw new Error(d.error.type || d.error);
       recs = recs.concat(d.records || []); off = d.offset; if (!off) break;
     }
-    return { at: Date.now(), tasks: recs.map(toTask) }; };
-
-  let data = { at: Date.now(), tasks: [] }, last = 0, note = '', tick = 0, shown = '';
-  for (;;) {
-    if (Date.now() - last > FETCH_EVERY) {
-      last = Date.now();
-      try { data = load(); note = ''; } catch (e) { note = /AUTH|PERMISSION|NOT_FOUND/i.test(String(e.message)) ? 'Airtable token rejected' : 'Offline — last list kept'; }
-    }
-    const f = frame(data, new Date(), tick++, note);
-    if (f !== shown) { emit(f); shown = f; }   // redraw only on change, so an open menu isn't rebuilt for nothing
-    delay(TICK);
+    data = { at: Date.now(), tasks: recs.map(toTask) };
+  } catch (e) {
+    note = /AUTH|PERMISSION|NOT_FOUND/i.test(String(e.message)) ? 'Airtable token rejected' : 'Offline — last list kept';
+    data = Object.assign(data || { tasks: [] }, { at: Date.now(), note });   // retry in 5 min, not every 2 s
   }
+  $(JSON.stringify(data)).writeToFileAtomicallyEncodingError(cache, true, $.NSUTF8StringEncoding, null);
+  return frame(data, new Date(), tick, note);
 }
 
 if (typeof module !== 'undefined') module.exports = { frame, today, toTask };
