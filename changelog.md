@@ -317,3 +317,4 @@
 - 2026-12-02 22:36  Mac Today plugin: back to the background-loader version (the inline one broke it)
 - 2026-12-02 22:38  Mac menu bar: one-line installer mac/install.sh (any Mac; rerun to update)
 - 2026-12-06 11:25  Learning: Mishnah Gittin + Kinnim added next to Nedarim — tap the reader title to switch; each keeps its own progress
+- 2026-12-06 11:30  mishnah.html: standalone Mishnah reader link (Nedarim/Gittin/Kinnim); iPhone app build bumped to force update

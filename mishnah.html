@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mishnah">
+<meta name="theme-color" content="#0b1418">
+<link rel="apple-touch-icon" href="m/icon-180.png">
+<title>Mishnah</title>
+<style>
+html,body{margin:0;background:#0b1418;color:#dfe9ec;font-family:-apple-system,system-ui,sans-serif;min-height:100%}
+.home{padding:calc(env(safe-area-inset-top) + 24px) 18px 24px;display:flex;flex-direction:column;gap:12px}
+.home h1{font-size:15px;letter-spacing:.2em;color:#39c7df;margin:0 0 6px}
+.home button{height:54px;border-radius:12px;border:1px solid rgba(57,199,223,.35);background:#12212a;color:#dfe9ec;font-size:17px;font-weight:700;text-align:left;padding:0 16px}
+.home small{color:#8aa6af}
+.key{margin-top:18px;color:#8aa6af;font-size:13px}.key input{width:100%;box-sizing:border-box;height:40px;border-radius:9px;border:1px solid #2a3c45;background:#0f1c22;color:#dfe9ec;padding:0 10px;margin-top:6px}
+</style>
+</head><body>
+<div class="home" id="home"></div>
+<script>
+// Standalone Mishnah reader (Nedarim / Gittin / Kinnim). Same progress as the task board (Airtable AppNotes "learning").
+let cfg={}; try{ cfg=JSON.parse(localStorage.getItem('tb.cfg')||'{}'); }catch(e){}
+window.TE={ key:()=>cfg.apiKey||'', base:()=>cfg.baseId||'appdDTNBbVrp6hVOv' };
+</script>
+<script src="learning.js?v=1796574500"></script>
+<script>
+const TRS=[['Nedarim','נדרים'],['Gittin','גיטין'],['Kinnim','קינים']];
+function home(){ const h=document.getElementById('home');
+  h.innerHTML='<h1>MISHNAH</h1>'+TRS.map(([t,he])=>`<button data-t="${t}">${he} · ${t}</button>`).join('')+
+    (cfg.apiKey?'':'<div class="key">Sync with the task board — paste your Airtable token once:<input id="k" placeholder="pat…" autocomplete="off"></div>');
+  h.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{ Learning.setTR(b.dataset.t); Learning.open('g'); });
+  const k=document.getElementById('k'); if(k) k.onchange=()=>{ cfg.apiKey=k.value.trim(); cfg.baseId=cfg.baseId||'appdDTNBbVrp6hVOv'; localStorage.setItem('tb.cfg',JSON.stringify(cfg)); location.reload(); };
+}
+home(); Learning.onChange(()=>{ if(!document.querySelector('.lrd')) home(); });
+Learning.open('g');
+</script>
+</body></html>
