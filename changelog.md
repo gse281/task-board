@@ -319,3 +319,4 @@
 - 2026-12-06 11:25  Learning: Mishnah Gittin + Kinnim added next to Nedarim — tap the reader title to switch; each keeps its own progress
 - 2026-12-06 11:30  mishnah.html: standalone Mishnah reader link (Nedarim/Gittin/Kinnim); iPhone app build bumped to force update
 - 2026-12-06 12:10  Learning: Mishnah % now by Hebrew letter count; arrows labelled ◀ Back / Fwd ▶, ◀ Prev פרק / Next פרק ▶
+- 2026-12-06 12:15  Learning: arrows swapped for Hebrew direction — forward on the left, back on the right

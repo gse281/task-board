@@ -179,7 +179,7 @@ function previews(){ const out={g:'',p:'',o:''};
   const cal=LS('learn.cal'), pt=cal&&LS('learn.pt2.'+cal.url); if(pt){ const v=pt.verses[Math.min(st.p.idx||0,pt.verses.length-1)]; if(v){ out.p=v.m; out.o=v.o; } }
   return out; }
 function rowsHTML(){ css(); const S=summary(), P=previews(); const bar=p=>`<span class="lcbar"><i style="width:${p}%"></i></span>`;
-  const arrows=k=>`<div class="lcar"><button class="lca" data-lstep="${k}:-1" aria-label="Back">◀</button><button class="lca" data-lstep="${k}:1" aria-label="Learned — next">▶</button></div>`;
+  const arrows=k=>`<div class="lcar"><button class="lca" data-lstep="${k}:1" aria-label="Learned — next">◀</button><button class="lca" data-lstep="${k}:-1" aria-label="Back">▶</button></div>`;
   const F=dayFlags(); const add=[F.shabbat&&'Retzei',(F.rc||F.yt||F.cholHamoed)&&"Ya'aleh v'Yavo",(F.chanukah||F.purim)&&'Al HaNissim'].filter(Boolean);
   return `<div class="lrn"><div class="lcgrid">
       <div class="lcw"><button class="lcard" data-learn="g"><span class="lct">${TR} ${st.g.ch}:${st.g.m}</span>${bar(S.g.pct)}<span class="lche">${esc(P.g)||'…'}</span><span class="lcm">${S.g.pct}% of ${TR}</span></button>${arrows('g')}</div>
@@ -297,10 +297,10 @@ async function open(track){ css(); close(); rd=document.createElement('div'); rd
           return '<button class="lrc'+(L.has(o)?' d':'')+(ci+1===ch&&mi+1===m?' v':'')+'" data-gm="'+(ci+1)+':'+(mi+1)+'">'+heNum(mi+1)+'</button>'; }).join('')+'</div></div>').join('')+'<div class="lrkey"><i class="d"></i>learned <i class="v"></i>you are here</div></div>':'';
       const trm=trOpen?`<div class="lrmenu">${Object.keys(SH).map(t=>`<button data-trs="${t}"${t===TR?' style="background:#e0a458;color:#0b1418"':''}>${TR_HE[t]} · ${t} · ${trPct(t)}%</button>`).join('')}</div>`:'';
       rd.innerHTML=`<div class="lrh"><b data-tr style="cursor:pointer">Mishnah ${TR} ▾</b><button class="lrtog${en?' on':''}" data-en>English</button><button class="lrx" data-x>✕</button></div>
-        <div class="lrnv"><button data-chp aria-label="Previous chapter">◀ Prev פרק</button><button class="lrpick" data-map>פרק ${GCH_HE[ch-1]} · משנה ${heNum(m)} ▾</button><button data-chn aria-label="Next chapter">Next פרק ▶</button><button class="lrmore${menuOpen?' on':''}" data-menu aria-label="More">•••</button></div>${trm}${menu}
+        <div class="lrnv"><button data-chn aria-label="Next chapter">◀ Next פרק</button><button class="lrpick" data-map>פרק ${GCH_HE[ch-1]} · משנה ${heNum(m)} ▾</button><button data-chp aria-label="Previous chapter">Prev פרק ▶</button><button class="lrmore${menuOpen?' on':''}" data-menu aria-label="More">•••</button></div>${trm}${menu}
         <div class="lrpos">${TR} ${ch}:${m} · ${gPct()}% learned by letters (${L.size}/${G_TOTAL} mishnayot) · today ${st.log[today()]||0}${streak()?' · 🔥 '+streak():''}</div><div class="lrpb"><i style="width:${gPct()}%"></i></div>${map}
         <div class="lrbody"><div class="lrlab">פרק ${heNum(ch)} משנה ${heNum(m)}${L.has(ord)?' · ✓ learned':''}</div><div class="lrhe">Loading…</div></div>
-        <div class="lrnav"><button class="bk" data-bk aria-label="Previous">◀ Back</button><button class="nx" data-nx>✓ Learned this → next</button><button class="bk" data-fw aria-label="Next">Fwd ▶</button></div>`;
+        <div class="lrnav"><button class="bk" data-fw aria-label="Next">◀ Fwd</button><button class="nx" data-nx>✓ Learned this → next</button><button class="bk" data-bk aria-label="Previous">Back ▶</button></div>`;
       const m2=rd.querySelector('.lrmap'); if(m2){ m2.scrollTop=mapSc; if(!mapSc){ const v=m2.querySelector('.lrc.v'); if(v) v.scrollIntoView({block:'center'}); } }
       try{ const he=await gChapter(ch,'he'); const box=rd&&rd.querySelector('.lrhe'); if(!box||vg.ch!==ch||vg.m!==m) return; box.textContent=he[m-1]||'';
         if(en){ const e2=await gChapter(ch,'en'); const b2=rd&&rd.querySelector('.lrbody'); if(b2&&vg.ch===ch&&vg.m===m) b2.insertAdjacentHTML('beforeend','<div class="lren">'+esc(e2[m-1]||'')+'</div>'); } }
@@ -318,7 +318,7 @@ async function open(track){ css(); close(); rd=document.createElement('div'); rd
         <div class="lrnv"><button data-wkp aria-label="Previous week's parsha">‹ week</button><button class="lrpick" data-map>${esc(cal.he||cal.name)} · ${AL_HE[alOf(i)-1]} ▾</button><button data-wkn aria-label="Next week's parsha">week ›</button>${cur?`<button class="lrmore${menuOpen?' on':''}" data-menu aria-label="More">•••</button>`:`<button data-thisweek>This week</button>`}</div>${cur?menu:''}
         <div class="lrpos">${cur?'':`Looking at ${esc(cal.name)} (${wk}) · `}${AL_HE[alOf(i)-1]} · pasuk ${i+1} of ${n}${cur?' · '+pct+'% learned · '+(n-L.size)+' left'+(daysToShabbat()?' · '+daysToShabbat()+'d to Shabbat':' · Shabbat'):''}${cur?`<div class="lrpb" style="margin-top:6px"><i style="width:${pct}%"></i></div>`:''}</div>${map}
         <div class="lrbody">${cur&&L.size>=n?'<div class="lrlab">Parsha complete ✓</div>':''}<div class="lrlab">${esc(pt.book)} ${v.c}:${v.v} · מקרא${L.has(i)?' · ✓ learned':''}</div><div class="lrhe">${esc(v.m)}</div><div class="lrtg"><div class="lrlab">תרגום אונקלוס</div>${esc(v.o)}</div></div>
-        <div class="lrnav"><button class="bk" data-bk aria-label="Previous">◀ Back</button><button class="nx" data-nx>${cur?'✓ Learned this → next':'› Next pasuk'}</button><button class="bk" data-fw aria-label="Next">Fwd ▶</button></div>`;
+        <div class="lrnav"><button class="bk" data-fw aria-label="Next">◀ Fwd</button><button class="nx" data-nx>${cur?'✓ Learned this → next':'› Next pasuk'}</button><button class="bk" data-bk aria-label="Previous">Back ▶</button></div>`;
       const m2=rd.querySelector('.lrmap'); if(m2){ m2.scrollTop=mapSc; if(!mapSc){ const vv=m2.querySelector('.lrc.v'); if(vv) vv.scrollIntoView({block:'center'}); } } }
     wire(); };
   const go=()=>{ savePos(); draw(); };
