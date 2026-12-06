@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    learning.js — Roni's Learning tracks, shared by the iPhone app and the desktop.
-   1) Mishnah (tractate = TR, now Nedarim) — one mishnah at a time (Hebrew, English toggle), % of the tractate, streak, learned today.
+   1) Mishnah (tractates in SH: Nedarim, Gittin, Kinnim — switch from the reader title; each keeps its own progress) — one mishnah at a time (Hebrew, English toggle), % of the tractate, streak, learned today.
    2) Shnayim Mikra v'Echad Targum — this week's parsha, one pasuk at a time: Mikra (Hebrew) then Targum Onkelos.
       Resets when the new parsha starts; shows how many pesukim are left before Shabbat.
    Texts: Sefaria API (cached in localStorage). Progress: Airtable AppNotes row Key "learning" (syncs phone ↔ desktop).
@@ -8,9 +8,10 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function(){
 const AN='tblfAeWMfvocVGxZk', SEF='https://www.sefaria.org/api';
-const TR='Nedarim';                                            // current tractate (was Gittin)
-const GITTIN=[4,5,11,8,6,10,9,7,10,8,12];                    // mishnayot per chapter of TR (Sefaria shape)
-const G_TOTAL=GITTIN.reduce((a,b)=>a+b,0);
+// Mishnah tractates (mishnayot per chapter, Sefaria shape). Each keeps its own progress; the reader title switches between them.
+const SH={Nedarim:[4,5,11,8,6,10,9,7,10,8,12],Gittin:[6,7,8,9,9,7,9,10,10],Kinnim:[4,5,6]}, TR_HE={Nedarim:'נדרים',Gittin:'גיטין',Kinnim:'קינים'};
+let TR='Nedarim', GITTIN=SH[TR], G_TOTAL=0;
+const useTR=t=>{ TR=SH[t]?t:'Nedarim'; GITTIN=SH[TR]; G_TOTAL=GITTIN.reduce((a,b)=>a+b,0); }; useTR(TR);
 const LS=k=>{ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }, SS=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
 const today=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -32,15 +33,17 @@ const E=()=>window.TE||{key:()=>'',base:()=>''};
    Nothing is written to Airtable until the first pull has merged the remote copy; every write re-reads + merges first. */
 let pulled=false, pullTries=0, pushT=null, rid=null, pushFn=null;
 const say=m=>{ try{ if(typeof window.toast==='function') window.toast(m); }catch(e){} };
-const gOrd=g=>{ let n=0; for(let c=1;c<(g&&g.ch||1);c++) n+=GITTIN[c-1]; return n+((g&&g.m)||1)-1; };
+const gOrd=g=>{ const S=SH[g&&g.tr]||GITTIN; let n=0; for(let c=1;c<(g&&g.ch||1);c++) n+=S[c-1]||0; return n+((g&&g.m)||1)-1; };
 function pickG(a,b){ if(!a) return b; if(!b) return a; const U=[...new Set([...(a.learned||[]),...(b.learned||[])])].sort((x,y)=>x-y); const w=pickG0(a,b); return Object.assign({},w,{learned:U,done:U.length}); }
 function pickG0(a,b){ const x=a.at||0, y=b.at||0; if(x!==y) return x>y?a:b; return gOrd(a)>=gOrd(b)?Object.assign({},a,{done:Math.max(a.done||0,b.done||0)}):Object.assign({},b,{done:Math.max(a.done||0,b.done||0)}); }
 function pickP(a,b){ const w=pickP0(a,b); if(a&&b&&a.name&&a.name===b.name){ const U=[...new Set([...(a.learned||[]),...(b.learned||[])])].sort((x,y)=>x-y); return Object.assign({},w,{learned:U}); } return w; }
 function pickP0(a,b){ if(!a||!a.name) return b||a; if(!b||!b.name) return a; const x=a.at||0, y=b.at||0;
   if(a.name===b.name){ if(x!==y) return x>y?a:b; return (a.idx||0)>=(b.idx||0)?a:b; } return x>=y?a:b; }
 function merge(a,b){ a=migrate(a); b=migrate(b); if(!b) return a; if(!a) return b; const log={}; const la=a.log||{}, lb=b.log||{}; new Set([...Object.keys(la),...Object.keys(lb)]).forEach(d=>log[d]=Math.max(la[d]||0,lb[d]||0));
-  return {at:Math.max(a.at||0,b.at||0),g:pickG(a.g,b.g),p:pickP(a.p,b.p),log}; }
-const same=(a,b)=>JSON.stringify([a.g,a.p,a.log])===JSON.stringify([b.g,b.p,b.log]);
+  const all={}; [a,b].forEach(x=>{ Object.entries(Object.assign({},x.gs||{},{[x.g.tr]:x.g})).forEach(([k,v])=>{ all[k]=all[k]?pickG(all[k],v):v; }); });
+  const tr=(a.tat||0)>=(b.tat||0)?a.g.tr:b.g.tr, g=all[tr]; delete all[tr];
+  return {at:Math.max(a.at||0,b.at||0),tat:Math.max(a.tat||0,b.tat||0),g,gs:all,p:pickP(a.p,b.p),log}; }
+const same=(a,b)=>JSON.stringify([a.g,a.gs,a.tat,a.p,a.log])===JSON.stringify([b.g,b.gs,b.tat,b.p,b.log]);
 const anUrl=()=>'https://api.airtable.com/v0/'+E().base()+'/'+AN;
 async function remote(){ const u=new URL(anUrl()); u.searchParams.set('filterByFormula',"{Key}='learning'"); u.searchParams.set('maxRecords','1');
   const r=await fetch(u,{headers:{Authorization:'Bearer '+E().key()}}); if(!r.ok) throw r.status; const d=await r.json(); const rec=d.records&&d.records[0]; if(!rec) return null; rid=rec.id;
@@ -48,18 +51,20 @@ async function remote(){ const u=new URL(anUrl()); u.searchParams.set('filterByF
 async function write(){ const body={performUpsert:{fieldsToMergeOn:['Key']},typecast:true,records:[{fields:{Key:'learning',Text:JSON.stringify(st),Updated:new Date().toISOString()}}]};
   const r=await fetch(anUrl(),{method:'PATCH',headers:{Authorization:'Bearer '+E().key(),'Content-Type':'application/json'},body:JSON.stringify(body)}); if(!r.ok) throw r.status; }
 async function pull(){ const k=E().key(); if(!k){ if(++pullTries<40) setTimeout(pull,1500); return; }
-  try{ const x=await remote(); const m=merge(st,x); const changed=!same(m,st); st=m; SS('learn.state',st); pulled=true; if(changed) fire();
+  try{ const x=await remote(); const m=merge(st,x); const changed=!same(m,st); st=m; useTR(st.g.tr); SS('learn.state',st); pulled=true; if(changed) fire();
     if(!x||!same(m,x)) await write(); await ensureParsha(); }
   catch(e){ if(!pulled&&++pullTries<40) setTimeout(pull,4000); } }
 function push(){ st.at=Date.now(); SS('learn.state',st); fire(); if(!pulled){ pull(); return; } clearTimeout(pushT);
-  pushFn=async()=>{ pushT=null; if(!E().key()) return; try{ const x=await remote(); const m=merge(st,x); if(!same(m,st)){ st=m; SS('learn.state',st); fire(); } await write(); }
+  pushFn=async()=>{ pushT=null; if(!E().key()) return; try{ const x=await remote(); const m=merge(st,x); if(!same(m,st)){ st=m; useTR(st.g.tr); SS('learn.state',st); fire(); } await write(); }
     catch(e){ say('⚠︎ Learning progress not saved ('+e+') — will retry'); clearTimeout(pushT); pushT=setTimeout(push,15000); } }; pushT=setTimeout(pushFn,500); }
 const flushPush=()=>{ if(pushT&&pushFn){ clearTimeout(pushT); pushFn(); } };   // closing the reader / leaving the app saves right away
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) flushPush(); });
 const touch=t=>{ st[t].at=Date.now(); };
 const rng=n=>Array.from({length:Math.max(0,n|0)},(_,i)=>i);
-function migrate(x){ if(!x) return x; x.g=x.g||{ch:1,m:1}; if(x.g.tr!==TR) x.g={tr:TR,ch:1,m:1,done:0,learned:[]}; x.p=x.p||{name:'',idx:0}; if(!Array.isArray(x.g.learned)) x.g.learned=rng(Math.max(x.g.done||0,gOrd(x.g))); if(!Array.isArray(x.p.learned)) x.p.learned=rng(x.p.idx||0); return x; }
-migrate(st); try{ SS('learn.state',st); }catch(e){}   // switch tractate → start fresh at 1:1
+function migrate(x){ if(!x) return x; x.g=x.g||{ch:1,m:1}; if(!SH[x.g.tr]) x.g={tr:'Nedarim',ch:1,m:1,done:0,learned:[]}; x.gs=x.gs||{}; x.p=x.p||{name:'',idx:0}; if(!Array.isArray(x.g.learned)) x.g.learned=rng(Math.max(x.g.done||0,gOrd(x.g))); if(!Array.isArray(x.p.learned)) x.p.learned=rng(x.p.idx||0); return x; }
+migrate(st); useTR(st.g.tr); try{ SS('learn.state',st); }catch(e){}
+function setTR(t){ if(!SH[t]||t===TR) return; migrate(st); st.gs[TR]=st.g; st.g=st.gs[t]||{tr:t,ch:1,m:1,done:0,learned:[]}; delete st.gs[t]; st.tat=Date.now(); useTR(t); push(); }
+const trPct=t=>{ const g=t===TR?st.g:st.gs[t]; const n=SH[t].reduce((a,b)=>a+b,0); return g?Math.round(Math.min(n,(g.learned||[]).length)/n*100):0; };
 const gLearned=()=>{ migrate(st); return new Set(st.g.learned); }, pLearned=()=>{ migrate(st); return new Set(st.p.learned); };
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pull(); });
 const subs=[]; const fire=()=>subs.forEach(f=>{ try{ f(); }catch(e){} });
@@ -279,7 +284,7 @@ const say2=m=>{ try{ if(typeof window.toast==='function') window.toast(m); }catc
 
 async function open(track){ css(); close(); rd=document.createElement('div'); rd.className='lrd'; document.body.appendChild(rd); zoomUI(rd); let en=LS('learn.en')||false;
   // ONE rule: the reader opens where he last was; every move is saved (local + Airtable, per track). ✓ = learned + next. % = learned count.
-  let vg={ch:st.g.ch,m:st.g.m}, vp={off:0,i:st.p.idx||0}, mapOpen=false, menuOpen=false, selAl=0, cal=null, pt=null, loadedOff=null;
+  let vg={ch:st.g.ch,m:st.g.m}, vp={off:0,i:st.p.idx||0}, mapOpen=false, menuOpen=false, trOpen=false, selAl=0, cal=null, pt=null, loadedOff=null;
   const savePos=()=>{ if(track==='g'){ if(st.g.ch===vg.ch&&st.g.m===vg.m) return; st.g.ch=vg.ch; st.g.m=vg.m; touch('g'); push(); }
     else if(vp.off===0){ if((st.p.idx||0)===vp.i) return; st.p.idx=vp.i; touch('p'); push(); } };
   const draw=async()=>{ if(!rd) return; const sc=rd.querySelector('.lrmap'), mapSc=sc?sc.scrollTop:0;
@@ -287,8 +292,9 @@ async function open(track){ css(); close(); rd=document.createElement('div'); rd
     if(track==='g'){ const {ch,m}=vg, ord=gOrdCM(ch,m), L=gLearned();
       const map=mapOpen?'<div class="lrmap">'+GITTIN.map((n,ci)=>'<div class="lrmr"><b data-gch="'+(ci+1)+'">פרק '+GCH_HE[ci]+'</b><div class="lrcells">'+Array.from({length:n},(_,mi)=>{ const o=gOrdCM(ci+1,mi+1);
           return '<button class="lrc'+(L.has(o)?' d':'')+(ci+1===ch&&mi+1===m?' v':'')+'" data-gm="'+(ci+1)+':'+(mi+1)+'">'+heNum(mi+1)+'</button>'; }).join('')+'</div></div>').join('')+'<div class="lrkey"><i class="d"></i>learned <i class="v"></i>you are here</div></div>':'';
-      rd.innerHTML=`<div class="lrh"><b>Mishnah ${TR}</b><button class="lrtog${en?' on':''}" data-en>English</button><button class="lrx" data-x>✕</button></div>
-        <div class="lrnv"><button data-chp aria-label="Previous chapter">‹ פרק</button><button class="lrpick" data-map>פרק ${GCH_HE[ch-1]} · משנה ${heNum(m)} ▾</button><button data-chn aria-label="Next chapter">פרק ›</button><button class="lrmore${menuOpen?' on':''}" data-menu aria-label="More">•••</button></div>${menu}
+      const trm=trOpen?`<div class="lrmenu">${Object.keys(SH).map(t=>`<button data-trs="${t}"${t===TR?' style="background:#e0a458;color:#0b1418"':''}>${TR_HE[t]} · ${t} · ${trPct(t)}%</button>`).join('')}</div>`:'';
+      rd.innerHTML=`<div class="lrh"><b data-tr style="cursor:pointer">Mishnah ${TR} ▾</b><button class="lrtog${en?' on':''}" data-en>English</button><button class="lrx" data-x>✕</button></div>
+        <div class="lrnv"><button data-chp aria-label="Previous chapter">‹ פרק</button><button class="lrpick" data-map>פרק ${GCH_HE[ch-1]} · משנה ${heNum(m)} ▾</button><button data-chn aria-label="Next chapter">פרק ›</button><button class="lrmore${menuOpen?' on':''}" data-menu aria-label="More">•••</button></div>${trm}${menu}
         <div class="lrpos">${TR} ${ch}:${m} · ${gPct()}% learned (${L.size}/${G_TOTAL}) · today ${st.log[today()]||0}${streak()?' · 🔥 '+streak():''}</div><div class="lrpb"><i style="width:${gPct()}%"></i></div>${map}
         <div class="lrbody"><div class="lrlab">פרק ${heNum(ch)} משנה ${heNum(m)}${L.has(ord)?' · ✓ learned':''}</div><div class="lrhe">Loading…</div></div>
         <div class="lrnav"><button class="bk" data-bk aria-label="Previous">‹</button><button class="nx" data-nx>✓ Learned this → next</button><button class="bk" data-fw aria-label="Next">›</button></div>`;
@@ -322,7 +328,7 @@ async function open(track){ css(); close(); rd=document.createElement('div'); rd
     else { if(vp.off!==0) return; const L=pLearned(); for(let k=0;k<=vp.i;k++) L.add(k); st.p.learned=[...L].sort((a,b)=>a-b); touch('p'); }
     push(); menuOpen=false; say2('✓ Marked done up to here'); draw(); };
   function wire(){ if(!rd) return; const q=s=>rd.querySelector(s), on=(s,f)=>{ const b=q(s); if(b) b.onclick=f; };
-    on('[data-x]',close); on('[data-en]',()=>{ en=!en; SS('learn.en',en); draw(); });
+    on('[data-x]',close); on('[data-tr]',()=>{ trOpen=!trOpen; draw(); }); rd.querySelectorAll('[data-trs]').forEach(b=>b.onclick=()=>{ setTR(b.dataset.trs); trOpen=false; mapOpen=false; vg={ch:st.g.ch,m:st.g.m}; draw(); }); on('[data-en]',()=>{ en=!en; SS('learn.en',en); draw(); });
     on('[data-nx]',learnedNext); on('[data-bk]',()=>view(-1)); on('[data-fw]',()=>view(1)); on('[data-map]',()=>{ mapOpen=!mapOpen; draw(); });
     on('[data-menu]',()=>{ menuOpen=!menuOpen; draw(); }); on('[data-markdone]',()=>{ if(confirm(track==='g'?'Mark everything up to '+TR+' '+vg.ch+':'+vg.m+' as learned?':'Mark this week’s parsha learned up to this pasuk?')) markUpTo(); });
     on('[data-thisweek]',()=>{ vp={off:0,i:st.p.idx||0}; selAl=0; draw(); });
@@ -347,6 +353,6 @@ function step(track,dir){ migrate(st); touch(track); if(track==='g'){ if(dir>0){
   else { const cal=LS('learn.cal'), pt=cal&&LS('learn.pt2.'+cal.url); const n=pt?pt.verses.length:0; const i=st.p.idx||0;
     if(dir>0){ if(i<n&&!st.p.learned.includes(i)){ st.p.learned.push(i); logToday(1); } st.p.idx=Math.min(Math.max(0,n-1),i+1); } else st.p.idx=Math.max(0,i-1); }
   push(); }
-window.Learning={rowsHTML,wireRows,open,openBH,close,summary,step,dayFlags,onChange:f=>subs.push(f)};
+window.Learning={setTR,rowsHTML,wireRows,open,openBH,close,summary,step,dayFlags,onChange:f=>subs.push(f)};
 setTimeout(()=>{ ['bh','ms','bn'].forEach(k=>bhText(k).catch(()=>{})); },3000);   // cache for offline
 })();
