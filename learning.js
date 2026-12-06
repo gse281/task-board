@@ -11,6 +11,9 @@ const AN='tblfAeWMfvocVGxZk', SEF='https://www.sefaria.org/api';
 // Mishnah tractates (mishnayot per chapter, Sefaria shape). Each keeps its own progress; the reader title switches between them.
 const SH={Nedarim:[4,5,11,8,6,10,9,7,10,8,12],Gittin:[6,7,8,9,9,7,9,10,10],Kinnim:[4,5,6]}, TR_HE={Nedarim:'נדרים',Gittin:'גיטין',Kinnim:'קינים'};
 let TR='Nedarim', GITTIN=SH[TR], G_TOTAL=0;
+// Hebrew letters per mishnah (Sefaria, nikud/marks stripped) → % learned is by letters, not by mishnah count.
+const LW=Object.fromEntries(Object.entries({"Nedarim":[[224,131,173,154],[249,204,122,395,284],[253,317,68,344,113,111,55,79,102,97,852],[184,79,379,304,163,186,209,131],[239,101,180,111,316,356],[96,81,234,160,88,157,166,126,133,296],[196,158,190,73,148,143,154,158,161],[201,86,155,155,316,181,527],[175,255,208,213,271,107,181,194,178,402],[91,109,125,165,107,357,255,122],[93,145,123,167,163,131,100,110,270,234,83,237]],"Gittin":[[264,100,142,77,224,331],[242,141,226,166,127,146,150],[290,238,207,209,100,125,172,201],[152,190,156,230,297,206,276,136,123],[76,87,103,183,193,371,73,354,247],[189,264,302,126,202,194,395],[188,126,203,131,210,279,290,118,297],[119,199,217,77,436,85,75,297,201,112],[150,193,138,229,207,172,220,247,132,180]],"Kinnim":[[262,192,185,239],[117,122,439,75,417],[195,260,124,119,195,750]]}).map(([k,v])=>[k,v.flat()]));
+const lPct=(t,learned)=>{ const w=LW[t]; if(!w) return 0; const T=w.reduce((a,b)=>a+b,0); let d=0; new Set(learned||[]).forEach(o=>{ d+=w[o]||0; }); return Math.min(100,Math.floor(d/T*1000)/10); };
 const useTR=t=>{ TR=SH[t]?t:'Nedarim'; GITTIN=SH[TR]; G_TOTAL=GITTIN.reduce((a,b)=>a+b,0); }; useTR(TR);
 const LS=k=>{ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }, SS=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
 const today=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
@@ -64,7 +67,7 @@ const rng=n=>Array.from({length:Math.max(0,n|0)},(_,i)=>i);
 function migrate(x){ if(!x) return x; x.g=x.g||{ch:1,m:1}; if(!SH[x.g.tr]) x.g={tr:'Nedarim',ch:1,m:1,done:0,learned:[]}; x.gs=x.gs||{}; x.p=x.p||{name:'',idx:0}; if(!Array.isArray(x.g.learned)) x.g.learned=rng(Math.max(x.g.done||0,gOrd(x.g))); if(!Array.isArray(x.p.learned)) x.p.learned=rng(x.p.idx||0); return x; }
 migrate(st); useTR(st.g.tr); try{ SS('learn.state',st); }catch(e){}
 function setTR(t){ if(!SH[t]||t===TR) return; migrate(st); st.gs[TR]=st.g; st.g=st.gs[t]||{tr:t,ch:1,m:1,done:0,learned:[]}; delete st.gs[t]; st.tat=Date.now(); useTR(t); push(); }
-const trPct=t=>{ const g=t===TR?st.g:st.gs[t]; const n=SH[t].reduce((a,b)=>a+b,0); return g?Math.round(Math.min(n,(g.learned||[]).length)/n*100):0; };
+const trPct=t=>{ const g=t===TR?st.g:st.gs[t]; return g?lPct(t,g.learned):0; };
 const gLearned=()=>{ migrate(st); return new Set(st.g.learned); }, pLearned=()=>{ migrate(st); return new Set(st.p.learned); };
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pull(); });
 const subs=[]; const fire=()=>subs.forEach(f=>{ try{ f(); }catch(e){} });
@@ -74,7 +77,7 @@ function streak(){ let n=0; for(let i=(st.log[today()]?0:1);;i++){ if(st.log[iso
 
 /* ── Mishnah (TR) ── */
 const gIdx=()=>GITTIN.slice(0,st.g.ch-1).reduce((a,b)=>a+b,0)+(st.g.m-1);           // 0-based position
-const gPct=()=>Math.round(Math.min(G_TOTAL,gLearned().size)/G_TOTAL*100);
+const gPct=()=>lPct(TR,st.g.learned);
 const gRef=()=>TR+' '+st.g.ch+':'+st.g.m;
 async function gChapter(ch,lang){ const key='learn.gt2.'+TR+'.'+ch+'.'+lang; const c=LS(key); if(c) return c;
   const v=lang==='en'?'english':'hebrew'; const d=await fetch(SEF+'/v3/texts/Mishnah_'+TR+'.'+ch+'?version='+v).then(r=>r.json());
@@ -176,7 +179,7 @@ function previews(){ const out={g:'',p:'',o:''};
   const cal=LS('learn.cal'), pt=cal&&LS('learn.pt2.'+cal.url); if(pt){ const v=pt.verses[Math.min(st.p.idx||0,pt.verses.length-1)]; if(v){ out.p=v.m; out.o=v.o; } }
   return out; }
 function rowsHTML(){ css(); const S=summary(), P=previews(); const bar=p=>`<span class="lcbar"><i style="width:${p}%"></i></span>`;
-  const arrows=k=>`<div class="lcar"><button class="lca" data-lstep="${k}:-1" aria-label="Back">‹</button><button class="lca" data-lstep="${k}:1" aria-label="Learned — next">›</button></div>`;
+  const arrows=k=>`<div class="lcar"><button class="lca" data-lstep="${k}:-1" aria-label="Back">◀</button><button class="lca" data-lstep="${k}:1" aria-label="Learned — next">▶</button></div>`;
   const F=dayFlags(); const add=[F.shabbat&&'Retzei',(F.rc||F.yt||F.cholHamoed)&&"Ya'aleh v'Yavo",(F.chanukah||F.purim)&&'Al HaNissim'].filter(Boolean);
   return `<div class="lrn"><div class="lcgrid">
       <div class="lcw"><button class="lcard" data-learn="g"><span class="lct">${TR} ${st.g.ch}:${st.g.m}</span>${bar(S.g.pct)}<span class="lche">${esc(P.g)||'…'}</span><span class="lcm">${S.g.pct}% of ${TR}</span></button>${arrows('g')}</div>
@@ -229,7 +232,7 @@ const CSS=`.lrn{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
 .lrseg{display:flex;gap:4px;margin:10px 0 2px;border:1px solid rgba(57,199,223,.22);border-radius:10px;padding:3px}.lrseg button{flex:1;height:34px;border-radius:8px;border:0;background:transparent;color:#8aa6af;font-size:13px;font-weight:700;cursor:pointer}.lrseg button.on{background:rgba(57,199,223,.16);color:#eaf6fb}
 .bhrow{grid-template-columns:minmax(0,1fr) auto}
 .lrnav{display:flex;gap:10px;padding-top:10px}.lrnav button{height:52px;border-radius:14px;border:1px solid rgba(57,199,223,.3);background:rgba(20,36,42,.85);color:#eaf6fb;font-size:16px;font-weight:700;cursor:pointer}
-.lrnav .bk{width:62px}
+.lrnav .bk{width:84px;font-size:14px}
 .lrnv{display:flex;gap:6px;align-items:center;margin:8px 0 2px;flex-wrap:wrap}
 .lrnv button{height:36px;border-radius:10px;border:1px solid rgba(57,199,223,.3);background:rgba(20,36,42,.7);color:#eaf6fb;font:700 13px/1 -apple-system,system-ui,sans-serif;padding:0 10px;cursor:pointer;white-space:nowrap}
 .lrnv .lrmore{width:40px;padding:0;font-size:14px;letter-spacing:1px}.lrnv .lrmore.on{background:rgba(57,199,223,.18)}
@@ -294,10 +297,10 @@ async function open(track){ css(); close(); rd=document.createElement('div'); rd
           return '<button class="lrc'+(L.has(o)?' d':'')+(ci+1===ch&&mi+1===m?' v':'')+'" data-gm="'+(ci+1)+':'+(mi+1)+'">'+heNum(mi+1)+'</button>'; }).join('')+'</div></div>').join('')+'<div class="lrkey"><i class="d"></i>learned <i class="v"></i>you are here</div></div>':'';
       const trm=trOpen?`<div class="lrmenu">${Object.keys(SH).map(t=>`<button data-trs="${t}"${t===TR?' style="background:#e0a458;color:#0b1418"':''}>${TR_HE[t]} · ${t} · ${trPct(t)}%</button>`).join('')}</div>`:'';
       rd.innerHTML=`<div class="lrh"><b data-tr style="cursor:pointer">Mishnah ${TR} ▾</b><button class="lrtog${en?' on':''}" data-en>English</button><button class="lrx" data-x>✕</button></div>
-        <div class="lrnv"><button data-chp aria-label="Previous chapter">‹ פרק</button><button class="lrpick" data-map>פרק ${GCH_HE[ch-1]} · משנה ${heNum(m)} ▾</button><button data-chn aria-label="Next chapter">פרק ›</button><button class="lrmore${menuOpen?' on':''}" data-menu aria-label="More">•••</button></div>${trm}${menu}
-        <div class="lrpos">${TR} ${ch}:${m} · ${gPct()}% learned (${L.size}/${G_TOTAL}) · today ${st.log[today()]||0}${streak()?' · 🔥 '+streak():''}</div><div class="lrpb"><i style="width:${gPct()}%"></i></div>${map}
+        <div class="lrnv"><button data-chp aria-label="Previous chapter">◀ Prev פרק</button><button class="lrpick" data-map>פרק ${GCH_HE[ch-1]} · משנה ${heNum(m)} ▾</button><button data-chn aria-label="Next chapter">Next פרק ▶</button><button class="lrmore${menuOpen?' on':''}" data-menu aria-label="More">•••</button></div>${trm}${menu}
+        <div class="lrpos">${TR} ${ch}:${m} · ${gPct()}% learned by letters (${L.size}/${G_TOTAL} mishnayot) · today ${st.log[today()]||0}${streak()?' · 🔥 '+streak():''}</div><div class="lrpb"><i style="width:${gPct()}%"></i></div>${map}
         <div class="lrbody"><div class="lrlab">פרק ${heNum(ch)} משנה ${heNum(m)}${L.has(ord)?' · ✓ learned':''}</div><div class="lrhe">Loading…</div></div>
-        <div class="lrnav"><button class="bk" data-bk aria-label="Previous">‹</button><button class="nx" data-nx>✓ Learned this → next</button><button class="bk" data-fw aria-label="Next">›</button></div>`;
+        <div class="lrnav"><button class="bk" data-bk aria-label="Previous">◀ Back</button><button class="nx" data-nx>✓ Learned this → next</button><button class="bk" data-fw aria-label="Next">Fwd ▶</button></div>`;
       const m2=rd.querySelector('.lrmap'); if(m2){ m2.scrollTop=mapSc; if(!mapSc){ const v=m2.querySelector('.lrc.v'); if(v) v.scrollIntoView({block:'center'}); } }
       try{ const he=await gChapter(ch,'he'); const box=rd&&rd.querySelector('.lrhe'); if(!box||vg.ch!==ch||vg.m!==m) return; box.textContent=he[m-1]||'';
         if(en){ const e2=await gChapter(ch,'en'); const b2=rd&&rd.querySelector('.lrbody'); if(b2&&vg.ch===ch&&vg.m===m) b2.insertAdjacentHTML('beforeend','<div class="lren">'+esc(e2[m-1]||'')+'</div>'); } }
@@ -315,7 +318,7 @@ async function open(track){ css(); close(); rd=document.createElement('div'); rd
         <div class="lrnv"><button data-wkp aria-label="Previous week's parsha">‹ week</button><button class="lrpick" data-map>${esc(cal.he||cal.name)} · ${AL_HE[alOf(i)-1]} ▾</button><button data-wkn aria-label="Next week's parsha">week ›</button>${cur?`<button class="lrmore${menuOpen?' on':''}" data-menu aria-label="More">•••</button>`:`<button data-thisweek>This week</button>`}</div>${cur?menu:''}
         <div class="lrpos">${cur?'':`Looking at ${esc(cal.name)} (${wk}) · `}${AL_HE[alOf(i)-1]} · pasuk ${i+1} of ${n}${cur?' · '+pct+'% learned · '+(n-L.size)+' left'+(daysToShabbat()?' · '+daysToShabbat()+'d to Shabbat':' · Shabbat'):''}${cur?`<div class="lrpb" style="margin-top:6px"><i style="width:${pct}%"></i></div>`:''}</div>${map}
         <div class="lrbody">${cur&&L.size>=n?'<div class="lrlab">Parsha complete ✓</div>':''}<div class="lrlab">${esc(pt.book)} ${v.c}:${v.v} · מקרא${L.has(i)?' · ✓ learned':''}</div><div class="lrhe">${esc(v.m)}</div><div class="lrtg"><div class="lrlab">תרגום אונקלוס</div>${esc(v.o)}</div></div>
-        <div class="lrnav"><button class="bk" data-bk aria-label="Previous">‹</button><button class="nx" data-nx>${cur?'✓ Learned this → next':'› Next pasuk'}</button><button class="bk" data-fw aria-label="Next">›</button></div>`;
+        <div class="lrnav"><button class="bk" data-bk aria-label="Previous">◀ Back</button><button class="nx" data-nx>${cur?'✓ Learned this → next':'› Next pasuk'}</button><button class="bk" data-fw aria-label="Next">Fwd ▶</button></div>`;
       const m2=rd.querySelector('.lrmap'); if(m2){ m2.scrollTop=mapSc; if(!mapSc){ const vv=m2.querySelector('.lrc.v'); if(vv) vv.scrollIntoView({block:'center'}); } } }
     wire(); };
   const go=()=>{ savePos(); draw(); };
