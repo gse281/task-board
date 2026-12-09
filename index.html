@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Focus</title>
-<script>try{ if(localStorage.getItem('tb.landing')==='grid' && !/[?&]focus=/.test(location.search)) location.replace('dashboard.html'); }catch(e){}</script>
+<script>try{ if(localStorage.getItem('tb.landing')==='grid' && !/[?&](focus|task)=/.test(location.search)) location.replace('dashboard.html'); }catch(e){}</script>
 <style>
 :root{ --bg:#070d11; --ink:#eaf6fb; --cyan:#39c7df; --dim:#7f9aa3; --gold:#6fd0e0; --green:#3a8f5f; --orange:#e8683c;
   --line:rgba(57,199,223,.18); --card:#0d1a21; --card2:#102029; }
@@ -456,7 +456,7 @@ async function fetchAll(){ if(!cfg.apiKey){ demo=true; demoData(); renderAll(); 
     const cr=await fetch(cu,{headers:{Authorization:'Bearer '+cfg.apiKey}}); if(cr.ok){const cd=await cr.json(); calendar=(cd.records||[]).map(r=>({title:flat(r.fields.Title),when:flat(r.fields.When),date:flat(r.fields.Date),sort:+flat(r.fields.Sort)||0,location:flat(r.fields.Location),link:flat(r.fields.Link)}));}
     try{ const ru=new URL('https://api.airtable.com/v0/'+cfg.baseId+'/'+RESPOND_TABLE); ru.searchParams.set('pageSize','100'); const rr=await fetch(ru,{headers:{Authorization:'Bearer '+cfg.apiKey}}); if(rr.ok){const rd=await rr.json(); respond=(rd.records||[]).filter(r=>flat(r.fields.Status)!=='Done').map(r=>({name:flat(r.fields.Subject),project:flat(r.fields.From),link:flat(r.fields.Link),_mtg:true}));} }catch(e){}
     if(!wx.length||wx[0].date<todayISO()) fetchWx(); loadNoteDay(noteDay||todayISO());
-    renderAll();
+    renderAll(); openDeepTask();
   }catch(e){ demo=true; demoData(); renderAll(); toast('Offline — showing demo'); } }
 function demoData(){ const mk=(n,p,sec,days,pri)=>({id:'d'+Math.random(),createdTime:new Date(Date.now()-days*864e5).toISOString(),name:n,project:p,lead:'',sub:'',status:'Open',slotRemote:sec==='morning'||sec==='afternoon'?sec:'',sectionRemote:sec,priorityRemote:pri||0,typeRemote:sec==='calls'?'call':''});
   tasks=[mk('Finish the YOSS steel submittal review','YOSS','focus',2,900),mk('Call Mark re: permit timeline','1Oak','calls',4),mk('Approve the Cove Miami change order','COVE','focus',1,900),mk('Sprinkler quote follow-up','Riverside','morning',9),mk('Confirm steel delivery date','1Oak','afternoon',12),mk('Send invoice to Michelle','Admin','morning',0),mk('Kitchen backsplash decision','DOMI','backlog',14),mk('Review Albert drawings','Albert','bigticket',6),mk('Window wall embed coordination','COVE','backlog',218),mk('Insurance payment','Maple','nextup',6,500),mk('Reply to lender package','NHP','backlog',3,500),mk('Draft scope for basement reno','Basement','afternoon',5),Object.assign(mk('Gmail filter for rbenjamini+todo','','open items',13),{guide:'WHY: Emails to your +todo address land in one label.\nTIME: ~3 min\nCLAUDE: no\n1. Open Gmail (mail.google.com).\n2. Search: to:rbenjamini+todo@gmail.com\n3. Sliders icon → Create filter → Apply the label "todo-inbox".'}),Object.assign(mk('Email village re 539 Oakland curb permit','','open items',5),{doDate:dnShift(todayISO(),-4),guide:'WHY: Work can\'t start without the permit.\nTIME: ~3 min\nCLAUDE: yes\n1. Gmail → search "539 Oakland curb".\n2. Reply asking for status.'}),mk('Run Suggested next up once','','@computer – claude',2)];
@@ -833,6 +833,10 @@ window.TE={ key:()=>demo?'':cfg.apiKey, base:()=>cfg.baseId, table:()=>cfg.table
     else { a.section=v.toLowerCase(); t.sectionRemote=v.toLowerCase(); t.slotRemote=''; Object.assign(f,{Section:v,MeetingSlot:''}); }
     saveAug(); patchTask(t.id,f); renderAll(); },
   restoreCat:(t,p)=>{ const a=A(t.id); if(p.sec) a.section=p.sec; else delete a.section; t.sectionRemote=p.sr; t.slotRemote=p.m; t.typeRemote=p.ty; saveAug(); patchTask(t.id,Object.assign({Section:p.sr,MeetingSlot:p.m},p.ty==='call'?{Type:'call'}:{})); renderAll(); } };
+// ?task=recXXXX (the Mac menu bar's "✎ Open" links here): open that task's editor once, after the first load
+let deepDone=false;
+function openDeepTask(){ if(deepDone) return; deepDone=true; const m=location.search.match(/[?&]task=(rec[A-Za-z0-9]{14})/); if(!m) return;
+  history.replaceState(null,'',location.pathname+location.hash); openTask(m[1]); }
 function openTask(id){ const t=tasks.find(x=>x.id===id); if(!t){ toast('Task not found'); return; } closeOv(); if(window.TaskEditor) TaskEditor.open(t); else toast('Editor not loaded'); }
 /* ===== ❄ Hibernate: Status = 'Hibernating'. Out of circulation on every page; the task keeps its category, so waking puts it back where it was.
    One task: editor › Snooze › ❄ Hibernate (or H on Run). A whole category: ❄ Hibernate all in its list. Wake: ❄ HIBERNATING in the footer. ===== */

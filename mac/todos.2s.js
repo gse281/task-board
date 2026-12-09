@@ -58,8 +58,12 @@ function frame(data, now, tick, note) {
       out.push(clip(label(t), MAX) + ' | size=13' + (isCall(t) ? ' color=#1c7ed6,#74c0fc' : '')); }
   }
   out.push('---');
-  const row = (t, extra) => { const h = telOf(t); return clean(t.name) + (extra ? '   ' + extra : '') + (t.project ? '  · ' + clip(clean(t.project), 20) : '') +
-    ' |' + (h ? ' href=' + q(h) : ' href=' + q(FOCUS)) + ' size=13'; };
+  // Each task opens a submenu: ✓ Done (writes Status Done to Airtable), ✎ Open (Focus with that task's editor open), 📞 Call
+  const row = (t, extra) => { const h = telOf(t), sub = [
+      '--✓ Done' + (SELF ? ' | bash=' + q(SELF) + ' param1=done param2=' + t.id + ' terminal=false refresh=true' : ' | color=#868e96'),
+      '--✎ Open | href=' + q(FOCUS + '?task=' + t.id)];
+    if (h) sub.push('--📞 Call ' + clean(t.phone) + ' | href=' + q(h));
+    return [clean(t.name) + (extra ? '   ' + extra : '') + (t.project ? '  · ' + clip(clean(t.project), 20) : '') + ' | size=13'].concat(sub).join('\n'); };
   if (L.due.length) { out.push('DUE NOW | size=11 color=#e03131'); L.due.forEach(t => out.push(row(t, hm(t.w.at)))); }
   out.push('📞 CALLS TODAY · ' + L.calls.length + ' | size=11 color=#868e96');
   L.calls.filter(t => !L.due.includes(t)).forEach(t => out.push(row(t, t.w.at ? hm(t.w.at) : '')));
@@ -78,12 +82,23 @@ function frame(data, now, tick, note) {
 // Each 2-second run only draws from the cache. When the cache is older than 5 min it starts
 // "todos.2s.js fetch" in the background (a lock file stops a second one), so a slow Airtable read
 // never makes a run go over its 2 seconds.
+let SELF = '';   // this plugin's own path (SwiftBar sets it); ✓ Done runs it again with: done <record id>
 function run(argv) {
   const app = Application.currentApplication(); app.includeStandardAdditions = true;
   const sh = c => app.doShellScript(c).replace(/\r/g, '\n');
   const home = sh('echo "$HOME"'), cache = home + '/Library/Caches/tb-todos.json', lock = cache + '.lock';
   const readCache = () => { try { const s = $.NSString.stringWithContentsOfFileEncodingError(cache, $.NSUTF8StringEncoding, null); return s.isNil() ? null : JSON.parse(s.js); } catch (e) { return null; } };
   const write = d => $(JSON.stringify(d)).writeToFileAtomicallyEncodingError(cache, true, $.NSUTF8StringEncoding, null);
+  try { const p = $.NSProcessInfo.processInfo.environment.objectForKey('SWIFTBAR_PLUGIN_PATH'); SELF = p.isNil() ? '' : p.js; } catch (e) {}
+
+  if (argv && argv[0] === 'done' && /^rec[A-Za-z0-9]{14}$/.test(argv[1] || '')) {   // same write as Focus › markDone
+    const id = argv[1];
+    const r = sh('/usr/bin/curl -s -m 20 -X PATCH -H "Authorization: Bearer $(security find-generic-password -s tb-airtable -w)" -H "Content-Type: application/json" ' +
+      q('https://api.airtable.com/v0/' + BASE + '/' + ITEMS + '/' + id) + ' -d ' + q('{"fields":{"Status":"Done"}}'));
+    if (/"error"/.test(r)) { app.displayNotification('Could not mark it done: ' + r.slice(0, 120), { withTitle: 'Today' }); return ''; }
+    const d = readCache(); if (d) { d.tasks = (d.tasks || []).filter(t => t.id !== id); write(d); }   // gone from the menu right away
+    return '';
+  }
 
   if (argv && argv[0] === 'fetch') {
     let data = readCache(), note = '';

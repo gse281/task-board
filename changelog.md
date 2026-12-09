@@ -324,3 +324,4 @@
 - 2026-12-09 16:58  Meetings page: cyan theme, big date next to Meetings, tap a meeting → its exact Google Calendar event (new Calendar field EventLink), else a calendar search
 - 2026-12-09 17:20  Meetings: 💬 Send link (copies + opens Messages filled in) on the page; menu bar gets 💬 Text the link / ⧉ Copy the link
 - 2026-12-09 17:35  Meetings: dates shown as 12.09.26
+- 2026-12-09 17:45  Menu bar Today: each task has ✓ Done (Status Done in Airtable) and ✎ Open (Focus ?task=id opens its editor)
