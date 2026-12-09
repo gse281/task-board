@@ -127,27 +127,36 @@ const dayLbl=iso=>new Date(iso+'T12:00:00').toLocaleDateString([],{weekday:'shor
 const gcalDay=iso=>{ const [y,m,d]=iso.split('-').map(Number); return 'https://calendar.google.com/calendar/r/day/'+y+'/'+m+'/'+d; };
 // Exact event when the calendar refresh saved its link (EventLink); otherwise search Google Calendar for the title
 const gcalOf=e=>e.evlink||(e.title&&!e.conf?'https://calendar.google.com/calendar/r/search?q='+encodeURIComponent(e.title):gcalDay(e.date));
+// 💬 Send link: text for latecomers. Copies it and opens Messages with it filled in (never sends).
+function sendText(e){ const h=joinHref(e); if(!h) return ''; const t=(e.title||'').replace(/^[^\w]+/u,'')||'The meeting';
+  if(h.startsWith('tel:')) return t+' is on, call in: '+h.slice(4);
+  return t+' is on, join here: '+h+(isConf(e)?'\nOr dial '+DIAL_IN+' (no PIN)':''); }
+let SENDS=[];
+const sendBtn=(e,cls,lbl)=>{ if(!joinHref(e)) return ''; SENDS.push(e); return `<button class="${cls}" data-send="${SENDS.length-1}" title="Text the link" aria-label="Text the link">${lbl}</button>`; };
+async function sendLink(e){ const t=sendText(e); try{ await navigator.clipboard.writeText(t); }catch(_){}
+  location.href='sms:&body='+encodeURIComponent(t); }
 function joinBtn(e,cls){ const h=joinHref(e); if(!h) return ''; const tel=h.startsWith('tel:');
   return `<a class="${cls}${tel?' tel':''}" href="${esc(h)}"${tel?'':' target="_blank" rel="noopener"'}>${tel?'📞 Call in':'▶ Join'}</a>`; }
 
 function draw(){
-  const O=$('#out'), cur=nowMin(), T=meetingsFor(todayISO()), M=meetingsFor(tomorrowISO()); let h='';
+  SENDS=[]; const O=$('#out'), cur=nowMin(), T=meetingsFor(todayISO()), M=meetingsFor(tomorrowISO()); let h='';
   if(!cfg.apiKey) h+=`<div class="card"><p><b style="color:var(--ink)">Connect your calendar</b><br>Same Airtable as Tasks. Paste your token once (Tasks → ⚙︎ has it).</p><button class="sb go" data-set>Connect Airtable</button></div>`;
   const now=T.filter(e=>e.start-5<=cur&&cur<e.end), next=T.find(e=>e.start>cur&&!now.includes(e));
   const hero=now[0]||next;
   if(hero){ const isNow=now.includes(hero);
     h+=`<div class="big"><span class="tag${isNow?' now':''}">${isNow?'NOW':'NEXT · in '+inMin(hero.start-cur)}</span>
       <h2><a class="cal" href="${gcalOf(hero)}" target="_blank" rel="noopener">${esc(hero.title||'(untitled)')}</a></h2><div class="w">${esc(hero.when||hhmm(hero.start))}</div>${hero.location?`<div class="loc">📍 ${esc(hero.location)}</div>`:''}
-      <div class="acts">${joinBtn(hero,'jb')}${isConf(hero)?`<a class="db" href="${hero.dial||CONF_TEL}">📞 Dial-in</a>`:''}</div>
+      <div class="acts">${joinBtn(hero,'jb')}${sendBtn(hero,'db','💬 Send')}${isConf(hero)?`<a class="db" href="${hero.dial||CONF_TEL}">📞 Dial-in</a>`:''}</div>
       ${now.length>1?`<div class="cd">+ ${now.length-1} more happening now</div>`:''}${isNow&&next?`<div class="cd">Then ${esc(next.title)} at ${hhmm(next.start)}</div>`:''}</div>`;
   } else h+=`<div class="big"><span class="tag">DONE</span><h2>No more meetings today</h2>${M.length?`<div class="w">Tomorrow starts ${hhmm(M[0].start)} · ${esc(M[0].title)}</div>`:''}</div>`;
-  const row=e=>`<div class="row${e.end<=cur&&e.date===todayISO()?' past':''}"><div class="t">${hhmm(e.start)}</div><a class="i cal" href="${gcalOf(e)}" target="_blank" rel="noopener"><b>${esc(e.title||'(untitled)')}</b>${e.location?`<span>${esc(e.location)}</span>`:''}</a>${joinBtn(e,'rj')}${e.id?`<button class="rx" data-kill="${esc(e.id)}" title="Delete future" aria-label="Delete future">🗑</button>`:''}</div>`;
+  const row=e=>`<div class="row${e.end<=cur&&e.date===todayISO()?' past':''}"><div class="t">${hhmm(e.start)}</div><a class="i cal" href="${gcalOf(e)}" target="_blank" rel="noopener"><b>${esc(e.title||'(untitled)')}</b>${e.location?`<span>${esc(e.location)}</span>`:''}</a>${joinBtn(e,'rj')}${sendBtn(e,'rx','💬')}${e.id?`<button class="rx" data-kill="${esc(e.id)}" title="Delete future" aria-label="Delete future">🗑</button>`:''}</div>`;
   h+='<h3>Today · '+dayLbl(todayISO())+'</h3>'+(T.length?T.map(row).join(''):'<div class="hint">No meetings today.</div>');
   if(M.length) h+='<h3>Tomorrow · '+dayLbl(tomorrowISO())+'</h3>'+M.map(row).join('');
   const at=+localStorage.getItem('mt.at')||0;
   h+=`<div class="dial"><div><span>Dial-in · no PIN</span><a href="${CONF_TEL}"><b>${esc(DIAL_IN)}</b></a></div><span>${at?'Updated '+new Date(at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''}</span></div>`;
   const hd=document.getElementById('hdate'); if(hd) { const d=new Date(); hd.textContent=d.toLocaleDateString([],{weekday:'short'})+' '+(d.getMonth()+1)+'/'+d.getDate(); }
   O.innerHTML=h; O.querySelectorAll('[data-set]').forEach(b=>b.onclick=openSet);
+  O.querySelectorAll('[data-send]').forEach(b=>b.onclick=()=>sendLink(SENDS[+b.dataset.send]));
   O.querySelectorAll('[data-kill]').forEach(b=>b.onclick=()=>killFuture(b.dataset.kill));
 }
 /* 🗑 Delete future: meeting is dead → log it in DeadMeetings (from today on), drop its Calendar rows now.

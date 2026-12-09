@@ -79,6 +79,11 @@ function render(data, now, stale) {
     out.push(clean(hero.title) + ' | size=14');
     out.push(clean(hero.when || hhmm(hero.start)) + (hero.location && !isConf(hero) ? '  ·  ' + clip(clean(hero.location), 40) : '') + ' | size=12 color=#868e96');
     if (h) out.push('▶ Join | href=' + q(h) + ' size=14');
+    if (h) {   // for latecomers: copy the link, or open Messages with it filled in (never sends)
+      const msg = clean(hero.title).replace(/^[^\w]+/u, '') + ' is on, ' + (h.startsWith('tel:') ? 'call in: ' + h.slice(4) : 'join here: ' + h) + (isConf(hero) ? ' (or dial ' + DIAL_IN + ', no PIN)' : '');
+      out.push('💬 Text the link | href=' + q('sms:&body=' + encodeURIComponent(msg)) + ' size=13');
+      if (SELF) out.push('⧉ Copy the link | bash=' + q(SELF) + ' param1=copy param2=' + q(h) + ' terminal=false size=13');
+    }
     if (isConf(hero)) out.push('📞 Dial-in ' + DIAL_IN + ' | href=' + q(hero.dial || CONF_TEL));
     out.push('---');
   }
@@ -98,8 +103,11 @@ function render(data, now, stale) {
 }
 
 /* ---------- Mac side (osascript); skipped when the logic is tested under node ---------- */
-function run() {
+let SELF = '';   // this plugin's own path (SwiftBar sets it); "⧉ Copy the link" runs it again with: copy <link>
+function run(argv) {
   const app = Application.currentApplication(); app.includeStandardAdditions = true;
+  if (argv && argv[0] === 'copy') { app.setTheClipboardTo(String(argv[1] || '')); return ''; }
+  try { const p = $.NSProcessInfo.processInfo.environment.objectForKey('SWIFTBAR_PLUGIN_PATH'); SELF = p.isNil() ? '' : p.js; } catch (e) {}
   const sh = c => app.doShellScript(c).replace(/\r/g, '\n');
   const cache = sh('echo "$HOME"') + '/Library/Caches/tb-meetings.json';
   CACHE = () => cache;
