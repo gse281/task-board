@@ -123,7 +123,8 @@ const hhmm=m=>{ let h=Math.floor(m/60), mm=m%60; const ap=h>=12?'PM':'AM'; h=h%1
 const nowMin=()=>{ const d=new Date(); return d.getHours()*60+d.getMinutes(); };
 const inMin=n=>n<60?n+' min':Math.floor(n/60)+'h'+(n%60?' '+(n%60)+'m':'');
 
-const dayLbl=iso=>new Date(iso+'T12:00:00').toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});   // "Wed, Dec 9"
+const mdy=iso=>{ const [y,m,d]=iso.split('-'); return m+'.'+d+'.'+y.slice(2); };   // "12.09.26"
+const dayLbl=iso=>new Date(iso+'T12:00:00').toLocaleDateString([],{weekday:'short'})+' '+mdy(iso);   // "Wed 12.09.26"
 const gcalDay=iso=>{ const [y,m,d]=iso.split('-').map(Number); return 'https://calendar.google.com/calendar/r/day/'+y+'/'+m+'/'+d; };
 // Exact event when the calendar refresh saved its link (EventLink); otherwise search Google Calendar for the title
 const gcalOf=e=>e.evlink||(e.title&&!e.conf?'https://calendar.google.com/calendar/r/search?q='+encodeURIComponent(e.title):gcalDay(e.date));
@@ -154,7 +155,7 @@ function draw(){
   if(M.length) h+='<h3>Tomorrow · '+dayLbl(tomorrowISO())+'</h3>'+M.map(row).join('');
   const at=+localStorage.getItem('mt.at')||0;
   h+=`<div class="dial"><div><span>Dial-in · no PIN</span><a href="${CONF_TEL}"><b>${esc(DIAL_IN)}</b></a></div><span>${at?'Updated '+new Date(at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''}</span></div>`;
-  const hd=document.getElementById('hdate'); if(hd) { const d=new Date(); hd.textContent=d.toLocaleDateString([],{weekday:'short'})+' '+(d.getMonth()+1)+'/'+d.getDate(); }
+  const hd=document.getElementById('hdate'); if(hd) { const d=new Date(); hd.textContent=mdy(todayISO()); }
   O.innerHTML=h; O.querySelectorAll('[data-set]').forEach(b=>b.onclick=openSet);
   O.querySelectorAll('[data-send]').forEach(b=>b.onclick=()=>sendLink(SENDS[+b.dataset.send]));
   O.querySelectorAll('[data-kill]').forEach(b=>b.onclick=()=>killFuture(b.dataset.kill));

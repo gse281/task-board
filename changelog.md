@@ -323,3 +323,4 @@
 - 2026-12-09 11:10  Meetings page: date on Today / Tomorrow; tap a meeting → Google Calendar on that day
 - 2026-12-09 16:58  Meetings page: cyan theme, big date next to Meetings, tap a meeting → its exact Google Calendar event (new Calendar field EventLink), else a calendar search
 - 2026-12-09 17:20  Meetings: 💬 Send link (copies + opens Messages filled in) on the page; menu bar gets 💬 Text the link / ⧉ Copy the link
+- 2026-12-09 17:35  Meetings: dates shown as 12.09.26
