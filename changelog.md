@@ -321,3 +321,4 @@
 - 2026-12-06 12:10  Learning: Mishnah % now by Hebrew letter count; arrows labelled ◀ Back / Fwd ▶, ◀ Prev פרק / Next פרק ▶
 - 2026-12-06 12:15  Learning: arrows swapped for Hebrew direction — forward on the left, back on the right
 - 2026-12-09 11:10  Meetings page: date on Today / Tomorrow; tap a meeting → Google Calendar on that day
+- 2026-12-09 16:58  Meetings page: cyan theme, big date next to Meetings, tap a meeting → its exact Google Calendar event (new Calendar field EventLink), else a calendar search
