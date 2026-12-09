@@ -89,6 +89,7 @@ const normT=t=>String(t||'').trim().toLowerCase(); const isDead=e=>dead.some(d=>
 const AT=(path,opt={})=>fetch('https://api.airtable.com/v0/'+cfg.baseId+'/'+path,Object.assign({},opt,{headers:{Authorization:'Bearer '+cfg.apiKey,'Content-Type':'application/json'}}));
 async function fetchCalendar(){
   if(!cfg.apiKey) return calendar;
+  const mp=fetchMincha();
   try{ const u=new URL('https://api.airtable.com/v0/'+cfg.baseId+'/'+CAL_TABLE); u.searchParams.set('pageSize','100');
     u.searchParams.set('filterByFormula','OR({Date}="'+todayISO()+'",{Date}="'+tomorrowISO()+'")');
     const [r,rd]=await Promise.all([fetch(u,{headers:{Authorization:'Bearer '+cfg.apiKey}}),AT(DEAD_TABLE+'?pageSize=100').catch(()=>null)]);
@@ -97,7 +98,7 @@ async function fetchCalendar(){
     calendar=(d.records||[]).map(rec=>({id:rec.id,title:flat(rec.fields.Title),when:flat(rec.fields.When),date:flat(rec.fields.Date),sort:+flat(rec.fields.Sort)||0,location:flat(rec.fields.Location),link:flat(rec.fields.Link),evlink:flat(rec.fields.EventLink)}));
     save('m.calendar',calendar); localStorage.setItem('mt.at',Date.now());
   }catch(e){}
-  return calendar;
+  await mp; return calendar;
 }
 
 /* same rules as the Tasks home card: weekday 8:30 + 3:00 Dialpad calls, deduped against the calendar */
@@ -139,6 +140,32 @@ async function sendLink(e){ const t=sendText(e); try{ await navigator.clipboard.
 function joinBtn(e,cls){ const h=joinHref(e); if(!h) return ''; const tel=h.startsWith('tel:');
   return `<a class="${cls}${tel?' tel':''}" href="${esc(h)}"${tel?'':' target="_blank" rel="noopener"'}>${tel?'📞 Call in':'▶ Join'}</a>`; }
 
+/* ===== Weekday Mincha (Sun–Thu) =====
+   KBY = shkiah + 40 min (their site), rounded up to 5 min. Chaim V'Shalom = plag hamincha (GRA). Both computed for Cedarhurst.
+   CCTC / Shaare Emunah change weekly: AppNotes Key "mincha:times" (JSON {week, shuls:[{name,time,note}]}), edit it there. */
+const NOTES_TABLE='tblfAeWMfvocVGxZk', LAT=40.6226, LON=-73.7243;
+let minchaNote=load('mt.mincha',null);
+function sunMin(d,rise){   // NOAA sunrise/sunset, minutes after local midnight
+  const rad=Math.PI/180, N=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,0))/864e5);
+  const lh=LON/15, t=N+((rise?6:18)-lh)/24, M=0.9856*t-3.289;
+  let L=(M+1.916*Math.sin(M*rad)+0.020*Math.sin(2*M*rad)+282.634)%360; if(L<0)L+=360;
+  let RA=Math.atan(0.91764*Math.tan(L*rad))/rad; RA=(RA+360)%360; RA=(RA+Math.floor(L/90)*90-Math.floor(RA/90)*90)/15;
+  const sd=0.39782*Math.sin(L*rad), cd=Math.cos(Math.asin(sd));
+  const cH=(Math.cos(90.833*rad)-sd*Math.sin(LAT*rad))/(cd*Math.cos(LAT*rad));
+  let H=Math.acos(cH)/rad; H=(rise?360-H:H)/15;
+  const UT=((H+RA-0.06571*t-6.622-lh)%24+24)%24;
+  return Math.round((UT*60-d.getTimezoneOffset()+1440)%1440); }
+function minchaToday(){ const d=new Date(), wd=d.getDay(); if(wd>4) return [];   // Sun–Thu
+  const rise=sunMin(d,true), set=sunMin(d,false), plag=Math.round(set-1.25*(set-rise)/12);
+  const out=[{name:'KBY',time:hhmm(Math.ceil((set+40)/5)*5),note:'Mincha/Maariv · 40 after shkiah'},
+             {name:"Chaim V'Shalom",time:hhmm(plag),note:'Plag Mincha'}];
+  ((minchaNote&&minchaNote.shuls)||[]).forEach(x=>out.push({name:x.name,time:x.time,note:x.note}));
+  return out.sort((a,b)=>(toMin(a.time)??9e9)-(toMin(b.time)??9e9)); }
+const toMin=s=>{ const m=String(s||'').match(/(\d+):(\d+)\s*([AP])/i); return m?(+m[1]%12+(/p/i.test(m[3])?12:0))*60+ +m[2]:null; };
+async function fetchMincha(){ if(!cfg.apiKey) return;
+  try{ const r=await AT(NOTES_TABLE+'?pageSize=1&filterByFormula='+encodeURIComponent('{Key}="mincha:times"')); if(!r.ok) return;
+    const d=await r.json(); const t=d.records&&d.records[0]&&flat(d.records[0].fields.Text); if(t){ minchaNote=JSON.parse(t); save('mt.mincha',minchaNote); } }catch(e){} }
+
 function draw(){
   SENDS=[]; const O=$('#out'), cur=nowMin(), T=meetingsFor(todayISO()), M=meetingsFor(tomorrowISO()); let h='';
   if(!cfg.apiKey) h+=`<div class="card"><p><b style="color:var(--ink)">Connect your calendar</b><br>Same Airtable as Tasks. Paste your token once (Tasks → ⚙︎ has it).</p><button class="sb go" data-set>Connect Airtable</button></div>`;
@@ -153,6 +180,9 @@ function draw(){
   const row=e=>`<div class="row${e.end<=cur&&e.date===todayISO()?' past':''}"><div class="t">${hhmm(e.start)}</div><a class="i cal" href="${gcalOf(e)}" target="_blank" rel="noopener"><b>${esc(e.title||'(untitled)')}</b>${e.location?`<span>${esc(e.location)}</span>`:''}</a>${joinBtn(e,'rj')}${sendBtn(e,'rx','💬')}${e.id?`<button class="rx" data-kill="${esc(e.id)}" title="Delete future" aria-label="Delete future">🗑</button>`:''}</div>`;
   h+='<h3>Today · '+dayLbl(todayISO())+'</h3>'+(T.length?T.map(row).join(''):'<div class="hint">No meetings today.</div>');
   if(M.length) h+='<h3>Tomorrow · '+dayLbl(tomorrowISO())+'</h3>'+M.map(row).join('');
+  const MN=minchaToday(), cm=nowMin();
+  if(MN.length) h+='<h3>Mincha · '+dayLbl(todayISO())+'</h3>'+MN.map(x=>{ const m=toMin(x.time);
+    return `<div class="row${m!=null&&m<cm?' past':''}"><div class="t">${esc(x.time||'—')}</div><div class="i"><b>${esc(x.name)}</b><span>${esc(x.note||'')}</span></div></div>`; }).join('');
   const at=+localStorage.getItem('mt.at')||0;
   h+=`<div class="dial"><div><span>Dial-in · no PIN</span><a href="${CONF_TEL}"><b>${esc(DIAL_IN)}</b></a></div><span>${at?'Updated '+new Date(at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''}</span></div>`;
   const hd=document.getElementById('hdate'); if(hd) { const d=new Date(); hd.textContent=mdy(todayISO()); }
