@@ -61,6 +61,7 @@ label{font-size:13px;color:var(--muted)}
 @media (display-mode:standalone){.mtnav{display:none}}
 @media (min-width:760px){body{max-width:760px;margin:0 auto;padding-top:14px}.mtnav{position:fixed;top:8px;right:12px;margin:0;z-index:30}header{padding-top:34px}
   .veil{align-items:center;justify-content:center}.sheet{max-width:460px;border-radius:22px}}
+a.cal{color:inherit;text-decoration:none;display:block}
 </style>
 </head>
 <body>
@@ -121,6 +122,9 @@ const hhmm=m=>{ let h=Math.floor(m/60), mm=m%60; const ap=h>=12?'PM':'AM'; h=h%1
 const nowMin=()=>{ const d=new Date(); return d.getHours()*60+d.getMinutes(); };
 const inMin=n=>n<60?n+' min':Math.floor(n/60)+'h'+(n%60?' '+(n%60)+'m':'');
 
+const dayLbl=iso=>new Date(iso+'T12:00:00').toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});   // "Wed, Dec 9"
+// Tap a meeting → Google Calendar on that day (the Calendar table has no event id to link to the event itself)
+const gcalDay=iso=>{ const [y,m,d]=iso.split('-').map(Number); return 'https://calendar.google.com/calendar/r/day/'+y+'/'+m+'/'+d; };
 function joinBtn(e,cls){ const h=joinHref(e); if(!h) return ''; const tel=h.startsWith('tel:');
   return `<a class="${cls}${tel?' tel':''}" href="${esc(h)}"${tel?'':' target="_blank" rel="noopener"'}>${tel?'📞 Call in':'▶ Join'}</a>`; }
 
@@ -131,13 +135,13 @@ function draw(){
   const hero=now[0]||next;
   if(hero){ const isNow=now.includes(hero);
     h+=`<div class="big"><span class="tag${isNow?' now':''}">${isNow?'NOW':'NEXT · in '+inMin(hero.start-cur)}</span>
-      <h2>${esc(hero.title||'(untitled)')}</h2><div class="w">${esc(hero.when||hhmm(hero.start))}</div>${hero.location?`<div class="loc">📍 ${esc(hero.location)}</div>`:''}
+      <h2><a class="cal" href="${gcalDay(todayISO())}" target="_blank" rel="noopener">${esc(hero.title||'(untitled)')}</a></h2><div class="w">${esc(hero.when||hhmm(hero.start))}</div>${hero.location?`<div class="loc">📍 ${esc(hero.location)}</div>`:''}
       <div class="acts">${joinBtn(hero,'jb')}${isConf(hero)?`<a class="db" href="${hero.dial||CONF_TEL}">📞 Dial-in</a>`:''}</div>
       ${now.length>1?`<div class="cd">+ ${now.length-1} more happening now</div>`:''}${isNow&&next?`<div class="cd">Then ${esc(next.title)} at ${hhmm(next.start)}</div>`:''}</div>`;
   } else h+=`<div class="big"><span class="tag">DONE</span><h2>No more meetings today</h2>${M.length?`<div class="w">Tomorrow starts ${hhmm(M[0].start)} · ${esc(M[0].title)}</div>`:''}</div>`;
-  const row=e=>`<div class="row${e.end<=cur&&e.date===todayISO()?' past':''}"><div class="t">${hhmm(e.start)}</div><div class="i"><b>${esc(e.title||'(untitled)')}</b>${e.location?`<span>${esc(e.location)}</span>`:''}</div>${joinBtn(e,'rj')}${e.id?`<button class="rx" data-kill="${esc(e.id)}" title="Delete future" aria-label="Delete future">🗑</button>`:''}</div>`;
-  h+='<h3>Today</h3>'+(T.length?T.map(row).join(''):'<div class="hint">No meetings today.</div>');
-  if(M.length) h+='<h3>Tomorrow</h3>'+M.map(row).join('');
+  const row=e=>`<div class="row${e.end<=cur&&e.date===todayISO()?' past':''}"><div class="t">${hhmm(e.start)}</div><a class="i cal" href="${gcalDay(e.date)}" target="_blank" rel="noopener"><b>${esc(e.title||'(untitled)')}</b>${e.location?`<span>${esc(e.location)}</span>`:''}</a>${joinBtn(e,'rj')}${e.id?`<button class="rx" data-kill="${esc(e.id)}" title="Delete future" aria-label="Delete future">🗑</button>`:''}</div>`;
+  h+='<h3>Today · '+dayLbl(todayISO())+'</h3>'+(T.length?T.map(row).join(''):'<div class="hint">No meetings today.</div>');
+  if(M.length) h+='<h3>Tomorrow · '+dayLbl(tomorrowISO())+'</h3>'+M.map(row).join('');
   const at=+localStorage.getItem('mt.at')||0;
   h+=`<div class="dial"><div><span>Dial-in · no PIN</span><a href="${CONF_TEL}"><b>${esc(DIAL_IN)}</b></a></div><span>${at?'Updated '+new Date(at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''}</span></div>`;
   O.innerHTML=h; O.querySelectorAll('[data-set]').forEach(b=>b.onclick=openSet);
