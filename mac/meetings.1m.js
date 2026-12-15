@@ -125,7 +125,7 @@ function run(argv) {
     const j = dueJoin(data, new Date()); if (!j) return;
     if (sh('cat ' + q(doneFile) + ' 2>/dev/null || true').split('\n').includes(j.key)) return;
     const idle = +sh("ioreg -c IOHIDSystem | awk '/HIDIdleTime/ {print int($NF/1000000000); exit}'") || 0;
-    const locked = /CGSSessionScreenIsLocked"?s*=s*Yes/.test(sh('ioreg -n Root -d1 | grep CGSSessionScreenIsLocked || true'));
+    const locked = /CGSSessionScreenIsLocked"?\s*=\s*Yes/.test(sh('ioreg -n Root -d1 | grep CGSSessionScreenIsLocked || true'));
     if (idle > AUTO_IDLE || locked) return;
     sh('echo ' + q(j.key) + ' >> ' + q(doneFile) + '; /usr/bin/open ' + q(j.href));
     app.displayNotification('Joining ' + j.title, { withTitle: 'Meetings' });
