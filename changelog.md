@@ -328,3 +328,4 @@
 - 2026-12-09 18:25  Meetings: weekday Mincha list (KBY shkiah+40, Chaim V'Shalom plag, computed; CCTC / Shaare Emunah from AppNotes mincha:times)
 - 2026-12-15 16:10  Menu bar Meetings: auto-join opens the meeting link at start time if the Mac was used in the last 5 min (toggle in the menu)
 - 2026-12-16 10:00  Meetings: Mincha moved to a top-right card (name, then time); Hebcal calendar link on the left
+- 2026-12-16 10:20  Meetings: 📅 Hebcal button left of the title; Mincha card right of ⚙︎ (below it on phones)
