@@ -327,3 +327,4 @@
 - 2026-12-09 17:45  Menu bar Today: each task has ✓ Done (Status Done in Airtable) and ✎ Open (Focus ?task=id opens its editor)
 - 2026-12-09 18:25  Meetings: weekday Mincha list (KBY shkiah+40, Chaim V'Shalom plag, computed; CCTC / Shaare Emunah from AppNotes mincha:times)
 - 2026-12-15 16:10  Menu bar Meetings: auto-join opens the meeting link at start time if the Mac was used in the last 5 min (toggle in the menu)
+- 2026-12-16 10:00  Meetings: Mincha moved to a top-right card (name, then time); Hebcal calendar link on the left

@@ -63,6 +63,13 @@ label{font-size:13px;color:var(--muted)}
 @media (min-width:760px){body{max-width:760px;margin:0 auto;padding-top:14px}.mtnav{position:fixed;top:8px;right:12px;margin:0;z-index:30}header{padding-top:34px}
   .veil{align-items:center;justify-content:center}.sheet{max-width:460px;border-radius:22px}}
 a.cal{color:inherit;text-decoration:none;display:block}
+.top2{display:flex;gap:10px;align-items:flex-start;margin:4px 0 12px}
+.hcal{flex:0 0 96px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 10px;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:2px}
+.hcal .ic{font-size:22px}.hcal b{font-size:15px;color:var(--accent)}.hcal span:last-child{font-size:11.5px;color:var(--dim)}
+.mcard{flex:1;min-width:0;margin-left:auto;max-width:300px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.mcard h4{margin:0 0 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.mr{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:14px}.mr b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr span{color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}.mr.past{opacity:.4}
 </style>
 </head>
 <body>
@@ -143,6 +150,7 @@ function joinBtn(e,cls){ const h=joinHref(e); if(!h) return ''; const tel=h.star
 /* ===== Weekday Mincha (Sun–Thu) =====
    KBY = shkiah + 40 min (their site), rounded up to 5 min. Chaim V'Shalom = plag hamincha (GRA). Both computed for Cedarhurst.
    CCTC / Shaare Emunah change weekly: AppNotes Key "mincha:times" (JSON {week, shuls:[{name,time,note}]}), edit it there. */
+const HEBCAL='https://www.hebcal.com/hebcal?v=1&maj=on&min=on&nx=on&mf=on&ss=on&mod=on&i=off&d=on&D=off&o=off&c=off&s=off&ykk=off&molad=off&yzkr=off&mvch=off&bhb=off&lg=s&start=2026-12-01&end=2027-12-31';
 const NOTES_TABLE='tblfAeWMfvocVGxZk', LAT=40.6226, LON=-73.7243;
 let minchaNote=load('mt.mincha',null);
 function sunMin(d,rise){   // NOAA sunrise/sunset, minutes after local midnight
@@ -170,6 +178,11 @@ function draw(){
   SENDS=[]; const O=$('#out'), cur=nowMin(), T=meetingsFor(todayISO()), M=meetingsFor(tomorrowISO()); let h='';
   if(!cfg.apiKey) h+=`<div class="card"><p><b style="color:var(--ink)">Connect your calendar</b><br>Same Airtable as Tasks. Paste your token once (Tasks → ⚙︎ has it).</p><button class="sb go" data-set>Connect Airtable</button></div>`;
   const now=T.filter(e=>e.start-5<=cur&&cur<e.end), next=T.find(e=>e.start>cur&&!now.includes(e));
+  // Top strip: Hebcal calendar link on the left, today's Mincha on the right (name, then time)
+  const MN=minchaToday();
+  h+=`<div class="top2"><a class="hcal" href="${HEBCAL}" target="_blank" rel="noopener"><span class="ic">📅</span><b>Hebcal</b><span>Holidays &amp; dates</span></a>`+
+    (MN.length?`<div class="mcard"><h4>Mincha</h4>${MN.map(x=>{ const m=toMin(x.time);
+      return `<div class="mr${m!=null&&m<cur?' past':''}" title="${esc(x.note||'')}"><b>${esc(x.name)}</b><span>${esc(x.time||'—')}</span></div>`; }).join('')}</div>`:'')+`</div>`;
   const hero=now[0]||next;
   if(hero){ const isNow=now.includes(hero);
     h+=`<div class="big"><span class="tag${isNow?' now':''}">${isNow?'NOW':'NEXT · in '+inMin(hero.start-cur)}</span>
@@ -180,9 +193,6 @@ function draw(){
   const row=e=>`<div class="row${e.end<=cur&&e.date===todayISO()?' past':''}"><div class="t">${hhmm(e.start)}</div><a class="i cal" href="${gcalOf(e)}" target="_blank" rel="noopener"><b>${esc(e.title||'(untitled)')}</b>${e.location?`<span>${esc(e.location)}</span>`:''}</a>${joinBtn(e,'rj')}${sendBtn(e,'rx','💬')}${e.id?`<button class="rx" data-kill="${esc(e.id)}" title="Delete future" aria-label="Delete future">🗑</button>`:''}</div>`;
   h+='<h3>Today · '+dayLbl(todayISO())+'</h3>'+(T.length?T.map(row).join(''):'<div class="hint">No meetings today.</div>');
   if(M.length) h+='<h3>Tomorrow · '+dayLbl(tomorrowISO())+'</h3>'+M.map(row).join('');
-  const MN=minchaToday(), cm=nowMin();
-  if(MN.length) h+='<h3>Mincha · '+dayLbl(todayISO())+'</h3>'+MN.map(x=>{ const m=toMin(x.time);
-    return `<div class="row${m!=null&&m<cm?' past':''}"><div class="t">${esc(x.time||'—')}</div><div class="i"><b>${esc(x.name)}</b><span>${esc(x.note||'')}</span></div></div>`; }).join('');
   const at=+localStorage.getItem('mt.at')||0;
   h+=`<div class="dial"><div><span>Dial-in · no PIN</span><a href="${CONF_TEL}"><b>${esc(DIAL_IN)}</b></a></div><span>${at?'Updated '+new Date(at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''}</span></div>`;
   const hd=document.getElementById('hdate'); if(hd) { const d=new Date(); hd.textContent=mdy(todayISO()); }
