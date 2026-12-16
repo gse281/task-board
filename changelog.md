@@ -333,3 +333,4 @@
 - 2026-12-16 10:45  Meetings: on wide screens Hebcal sits in the left margin and Mincha in the right margin, top of page
 - 2026-12-16 11:00  Meetings: Hebcal tile shows today's Hebrew date (turns over at shkiah)
 - 2026-12-16 11:15  Meetings: Hebcal and Mincha tiles pulled in tight beside the meetings column
+- 2026-12-15 22:14  Pick up page (pickup.html) + Sessions log hook for Claude Code (mac/install-sessions.sh); nav link added (T-886)

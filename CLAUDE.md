@@ -20,6 +20,16 @@ Rules:
 3. Never touch another device's row, or the `aios:duet` / `aios:instinct` rows.
 4. A real task for Roni (not session state) goes in **Items** instead: Task, Status `Open`, Source `Code`, TextExclude checked.
 
+
+## 1b. Sessions log (Pick up page) — every session, T-886
+
+Airtable **Sessions** (`tblIvBu5CUiSzmIuu`), one row per session, ChatId = session id. Shown on `pickup.html`.
+On each Mac a hook (`mac/session-log.py`, installed by `mac/install-sessions.sh`) creates the row on SessionStart and bumps LastActive on every Stop.
+Your job in the session: as soon as you know what the work is, and again when it changes, fill in your row (match ChatId = your session id):
+Title = a plain name for what this session is actually about (not the first prompt), Project, Summary, NextStep (where it stands / what's next),
+Files = every output with where it really lives (full path, Dropbox path, or "chat attachment"), Status (Open / Parked / Waiting / Done).
+Placement: AppNotes `sessions:learn` holds Roni's renames and re-files from the Pick up page — follow those patterns when choosing Title and Project.
+
 ## 2. Pages
 
 | Page | File | Notes |
@@ -30,6 +40,7 @@ Rules:
 | Email | `email.html` + `gmail-live.js` (Live) + `emailrun.js` (Scan) | extra run rules: `EMAIL_RULES.md` |
 | Run | `run.html` | one task at a time, keyboard-first; same field rules as the iPhone cards. `run.html?list=1` runs the list a Focus pop-up handed over (▸ Run → `localStorage['tb.run.list']` = `{title, ids, at, back}`) |
 | Meetings | `meet/` | meetings-only page, also its own iPhone Home Screen app |
+| Pick up | `pickup.html` | Sessions log: last worked on / parked / waiting / by project; rename + re-file inline (logged to AppNotes `sessions:learn`) |
 | AIOS map | `aios.html` + `aios-data.js` | snapshot in `aios-data.js`; to-dos, feeds and health load live |
 | iPhone Tasks | `m/` | own service worker |
 | Mac menu bar | `mac/meetings.1m.js`, `mac/todos.2s.js` | SwiftBar plugins (JXA). Meetings: same rules as `meet/index.html`. Today: rotates today's calls + tasks, a due call flashes; rules as `m/index.html` (todayTasks, isCallTask). Change both sides together. Airtable read every 5 min max. Token in Keychain `tb-airtable`. Install / update on any Mac: `mac/install.sh` |

@@ -1,7 +1,7 @@
 /* nav.js — the page links in the top-right corner. Same links, same order, same look on every page.
    Put <span data-tbnav="email"></span> where the links go (value = this page's id) and load this file,
    or call TBNav.mount(el, 'email') when the bar is built in JS.
-   Page ids: dashboard · focus · focus2 · run · meetings · email · aios.  To add a page: one line in PAGES. */
+   Page ids: dashboard · focus · focus2 · run · meetings · email · pickup · aios.  To add a page: one line in PAGES. */
 (function(){
 'use strict';
 var PAGES = [
@@ -11,6 +11,7 @@ var PAGES = [
   ['run',       '▸', 'Run',       'run.html',            'Run — one task at a time, one key each'],
   ['meetings',  '◷', 'Meetings',  'meet/',               'Meetings only — now / next with one-tap Join'],
   ['email',     '✉', 'Email',     'email.html',          'Email — live Gmail + scan'],
+  ['pickup',    '↺', 'Pick up',   'pickup.html',         'Pick up — every Claude session, where you left off'],
   ['aios',      '◈', 'AIOS',      'aios.html',           'AIOS map — your Claude setup']
 ];
 // Every link starts from the folder this file is served from, so it works from a sub-folder page (meet/)

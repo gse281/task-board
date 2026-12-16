@@ -1,0 +1,125 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070d11">
+<title>Pick up</title>
+<link rel="icon" href="m/icon-192.png"><link rel="apple-touch-icon" href="m/icon-180.png">
+<style>
+:root{--bg:#070d11;--ink:#eaf6fb;--cyan:#39c7df;--dim:#7f9aa3;--line:rgba(57,199,223,.18);--card:#0d1a21;--card2:#102029;--amber:#d9a441;--orange:#e8683c;--green:#3a8f5f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#070d11;color:var(--ink);font:15px/1.4 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+a{color:var(--cyan)}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 18px;padding-top:max(12px,env(safe-area-inset-top));background:#070d11;border-bottom:1px solid var(--line)}
+.greet{font:700 12px ui-monospace,Menlo,monospace;letter-spacing:2px;text-transform:uppercase;color:var(--cyan);white-space:nowrap}
+.wrap{max-width:980px;margin:0 auto;padding:14px 16px 80px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.tab{padding:6px 13px;border:1px solid var(--line);border-radius:999px;font:700 11px ui-monospace,Menlo,monospace;letter-spacing:1px;color:var(--dim)}
+.tab.on{color:var(--cyan);border-color:var(--cyan);background:rgba(57,199,223,.1)}
+.tab b{color:var(--ink);margin-left:4px}
+#q{flex:1;min-width:180px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;outline:none}
+#q:focus{border-color:var(--cyan)}
+.grp{font:700 11px ui-monospace,Menlo,monospace;letter-spacing:2px;text-transform:uppercase;color:var(--cyan);margin:18px 2px 6px}
+.row{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0;display:grid;grid-template-columns:1fr auto;gap:4px 10px}
+.row:hover{border-color:rgba(57,199,223,.4)}
+.ti{font-weight:700;outline:none;border-radius:4px;padding:1px 2px}
+.ti:focus{background:var(--card2);box-shadow:0 0 0 1px var(--cyan)}
+.meta{grid-column:1;font:600 11.5px ui-monospace,Menlo,monospace;color:var(--dim)}
+.nx,.fi{grid-column:1 / span 2;font-size:13px;color:#c5dce4}
+.fi{color:var(--dim);font-size:12.5px}
+.nx b,.fi b{color:var(--dim);font:700 10.5px ui-monospace,Menlo,monospace;letter-spacing:1px;margin-right:6px}
+.acts{grid-column:2;grid-row:1 / span 2;display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap;justify-content:flex-end}
+.btn{border:1px solid var(--line);border-radius:8px;padding:4px 9px;font:700 11px ui-monospace,Menlo,monospace;color:var(--dim);text-decoration:none;white-space:nowrap}
+.btn:hover{color:var(--cyan);border-color:var(--cyan)}
+.st{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:3px 6px;font:700 11px ui-monospace,Menlo,monospace}
+.st.Open{color:var(--cyan)}.st.Parked{color:var(--amber)}.st.Waiting{color:var(--orange)}.st.Done{color:var(--green)}
+.pj{width:150px;background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:3px 7px;font:600 12px ui-monospace,Menlo,monospace;color:var(--ink)}
+.empty{color:var(--dim);padding:30px 4px;text-align:center}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--cyan);border-radius:10px;padding:8px 14px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(max-width:700px){.row{grid-template-columns:1fr}.acts{grid-column:1;grid-row:auto;justify-content:flex-start}.pj{width:120px}}
+</style></head><body>
+<div class="top"><span class="greet">Pick up</span><span data-tbnav="pickup"></span></div>
+<div class="wrap">
+  <div class="bar" id="tabs"></div>
+  <div class="bar"><input id="q" placeholder="Search title, project, file, next step…" autocomplete="off"></div>
+  <div id="list"><div class="empty">Loading…</div></div>
+</div>
+<datalist id="projs"></datalist>
+<div class="toast" id="toast"></div>
+<script src="nav.js?v=1797390872"></script>
+<script>
+'use strict';
+const BASE='appdDTNBbVrp6hVOv', TBL='tblIvBu5CUiSzmIuu', NOTES='tblfAeWMfvocVGxZk';
+let cfg={};try{cfg=JSON.parse(localStorage.getItem('tb.cfg')||'{}')}catch(e){}
+const KEY=()=>cfg.apiKey||'';
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const api=(t,p,o)=>fetch('https://api.airtable.com/v0/'+BASE+'/'+t+(p||''),Object.assign({headers:{Authorization:'Bearer '+KEY(),'Content-Type':'application/json'}},o||{})).then(r=>r.ok?r.json():Promise.reject(r.status));
+const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)};
+let rows=[], tab=localStorage.getItem('pickup.tab')||'recent', q='';
+const TABS=[['recent','Last worked on'],['parked','Parked'],['waiting','Waiting'],['project','By project'],['done','Done']];
+
+async function load(){
+  if(!KEY()){document.getElementById('list').innerHTML='<div class="empty">No Airtable key on this browser. Open the Dashboard ⚙︎ once, then come back.</div>';return}
+  let out=[],off,g=0;
+  do{const d=await api(TBL,'?pageSize=100'+(off?'&offset='+off:''));out=out.concat((d.records||[]).map(r=>Object.assign({id:r.id},r.fields)));off=d.offset}while(off&&++g<20);
+  rows=out;render();
+}
+const when=s=>{if(!s)return'';const d=new Date(s),n=new Date(),h=(n-d)/36e5;
+  if(h<1)return Math.max(1,Math.round(h*60))+'m ago';if(h<24)return Math.round(h)+'h ago';if(h<48)return'yesterday';
+  return d.toLocaleDateString('en-US',{month:'short',day:'numeric'})};
+const byAct=(a,b)=>String(b.LastActive||'').localeCompare(String(a.LastActive||''));
+function match(r){if(!q)return true;return [r.Title,r.Project,r.Summary,r.NextStep,r.Files,r.Machine,r.Where,r.TaskNo].join(' ').toLowerCase().includes(q)}
+function pick(){const st=r=>r.Status||'Open';
+  if(tab==='recent')return rows.filter(r=>st(r)==='Open');
+  if(tab==='parked')return rows.filter(r=>st(r)==='Parked');
+  if(tab==='waiting')return rows.filter(r=>st(r)==='Waiting');
+  if(tab==='done')return rows.filter(r=>st(r)==='Done');
+  return rows.filter(r=>st(r)!=='Done')}
+function rowHTML(r){
+  const meta=[r.Project||'— no project',r.Where,r.Machine,when(r.LastActive),r.TaskNo].filter(Boolean).map(esc).join(' · ');
+  const open=r.Link?`<a class="btn" href="${esc(r.Link)}" target="_blank" rel="noopener">↗ Open</a>`:'';
+  const resume=(!r.Link&&/claude --resume/.test(r.NextStep||''))?`<button class="btn" data-copy="${esc((r.NextStep||'').replace(/^Resume:\s*/,''))}">⧉ Resume cmd</button>`:'';
+  const sel=`<select class="st ${esc(r.Status||'Open')}" data-st>${['Open','Parked','Waiting','Done'].map(s=>`<option${(r.Status||'Open')===s?' selected':''}>${s}</option>`).join('')}</select>`;
+  return `<div class="row" data-id="${r.id}">
+    <div class="ti" contenteditable="true" spellcheck="false" data-ti title="Click to rename">${esc(r.Title||'(untitled)')}</div>
+    <div class="acts">${open}${resume}<input class="pj" list="projs" data-pj value="${esc(r.Project||'')}" placeholder="project" title="Move to project">${sel}</div>
+    <div class="meta">${meta}</div>
+    ${r.NextStep?`<div class="nx"><b>NEXT</b>${esc(r.NextStep)}</div>`:''}
+    ${r.Files?`<div class="fi"><b>FILES</b>${esc(r.Files)}</div>`:''}
+  </div>`}
+function render(){
+  const cnt=k=>{const t=tab;tab=k;const n=pick().length;tab=t;return n};
+  document.getElementById('tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab${k===tab?' on':''}" data-tab="${k}">${l}<b>${cnt(k)}</b></button>`).join('');
+  document.getElementById('projs').innerHTML=[...new Set(rows.map(r=>r.Project).filter(Boolean))].sort().map(p=>`<option value="${esc(p)}">`).join('');
+  const L=pick().filter(match).sort(byAct);let h='';
+  if(!L.length)h='<div class="empty">Nothing here.</div>';
+  else if(tab==='project'){const g={};L.forEach(r=>(g[r.Project||'No project']=g[r.Project||'No project']||[]).push(r));
+    Object.keys(g).sort((a,b)=>byAct(g[a][0],g[b][0])).forEach(p=>{h+=`<div class="grp">${esc(p)} · ${g[p].length}</div>`+g[p].map(rowHTML).join('')})}
+  else h=L.map(rowHTML).join('');
+  document.getElementById('list').innerHTML=h;
+}
+// Placement learning: every rename / re-file Roni makes is appended to AppNotes "sessions:learn" for the nightly sweep.
+async function learn(e){try{
+  const f=encodeURIComponent("{Key}='sessions:learn'");const d=await api(NOTES,'?maxRecords=1&filterByFormula='+f);
+  const rec=(d.records||[])[0];let arr=[];try{arr=JSON.parse(rec&&rec.fields.Text||'[]')}catch(x){}
+  arr.push(Object.assign({at:new Date().toISOString()},e));arr=arr.slice(-300);
+  const body={fields:{Key:'sessions:learn',Text:JSON.stringify(arr),Updated:new Date().toISOString()}};
+  if(rec)await api(NOTES,'/'+rec.id,{method:'PATCH',body:JSON.stringify(body)});else await api(NOTES,'',{method:'POST',body:JSON.stringify(body)});
+}catch(x){}}
+async function save(id,fields,ev){const r=rows.find(x=>x.id===id);const old=Object.assign({},r);Object.assign(r,fields);render();
+  try{await api(TBL,'/'+id,{method:'PATCH',body:JSON.stringify({fields,typecast:true})});toast('Saved');if(ev)learn(Object.assign({title:r.Title,where:r.Where},ev))}
+  catch(e){Object.assign(r,old);render();toast('⚠︎ Not saved ('+e+')')}}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;localStorage.setItem('pickup.tab',tab);render();return}
+  const c=e.target.closest('[data-copy]');if(c){navigator.clipboard.writeText(c.dataset.copy).then(()=>toast('Copied — paste in Terminal'));}});
+document.addEventListener('change',e=>{const row=e.target.closest('[data-id]');if(!row)return;const id=row.dataset.id,r=rows.find(x=>x.id===id);
+  if(e.target.matches('[data-st]'))save(id,{Status:e.target.value});
+  if(e.target.matches('[data-pj]')){const v=e.target.value.trim();if(v!==(r.Project||''))save(id,{Project:v},{kind:'project',from:r.Project||'',to:v})}});
+document.addEventListener('keydown',e=>{if(e.target.matches('[data-ti]')&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
+document.addEventListener('focusout',e=>{if(!e.target.matches('[data-ti]'))return;const id=e.target.closest('[data-id]').dataset.id,r=rows.find(x=>x.id===id);
+  const v=e.target.textContent.trim();if(v&&v!==r.Title)save(id,{Title:v},{kind:'title',from:r.Title||'',to:v})});
+document.getElementById('q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();render()});
+load().catch(e=>{document.getElementById('list').innerHTML='<div class="empty">Could not load ('+esc(e)+').</div>'});
+setInterval(()=>{if(!document.activeElement||!document.activeElement.matches('[data-ti],[data-pj]'))load().catch(()=>{})},120000);
+</script>
+</body></html>
