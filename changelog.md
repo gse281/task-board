@@ -331,3 +331,4 @@
 - 2026-12-16 10:20  Meetings: 📅 Hebcal button left of the title; Mincha card right of ⚙︎ (below it on phones)
 - 2026-12-16 10:30  Meetings: reverted header layout; Hebcal tile left, Mincha card right, above the meetings again
 - 2026-12-16 10:45  Meetings: on wide screens Hebcal sits in the left margin and Mincha in the right margin, top of page
+- 2026-12-16 11:00  Meetings: Hebcal tile shows today's Hebrew date (turns over at shkiah)

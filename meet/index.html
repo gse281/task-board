@@ -166,6 +166,9 @@ function sunMin(d,rise){   // NOAA sunrise/sunset, minutes after local midnight
   let H=Math.acos(cH)/rad; H=(rise?360-H:H)/15;
   const UT=((H+RA-0.06571*t-6.622-lh)%24+24)%24;
   return Math.round((UT*60-d.getTimezoneOffset()+1440)%1440); }
+// Today's Hebrew date, e.g. "6 Tevet 5787"; turns to the next day after shkiah
+function hebDate(){ const d=new Date(); if(d.getHours()*60+d.getMinutes()>=sunMin(d,false)) d.setDate(d.getDate()+1);
+  try{ return new Intl.DateTimeFormat('en-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric'}).format(d); }catch(e){ return 'Holidays & dates'; } }
 function minchaToday(){ const d=new Date(), wd=d.getDay(); if(wd>4) return [];   // Sun–Thu
   const rise=sunMin(d,true), set=sunMin(d,false), plag=Math.round(set-1.25*(set-rise)/12);
   const out=[{name:'KBY',time:hhmm(Math.ceil((set+40)/5)*5),note:'Mincha/Maariv · 40 after shkiah'},
@@ -183,7 +186,7 @@ function draw(){
   const now=T.filter(e=>e.start-5<=cur&&cur<e.end), next=T.find(e=>e.start>cur&&!now.includes(e));
   // Top strip: Hebcal calendar link on the left, today's Mincha on the right (name, then time)
   const MN=minchaToday();
-  h+=`<div class="top2"><a class="hcal" href="${HEBCAL}" target="_blank" rel="noopener"><span class="ic">📅</span><b>Hebcal</b><span>Holidays &amp; dates</span></a>`+
+  h+=`<div class="top2"><a class="hcal" href="${HEBCAL}" target="_blank" rel="noopener"><span class="ic">📅</span><b>Hebcal</b><span>${esc(hebDate())}</span></a>`+
     (MN.length?`<div class="mcard"><h4>Mincha</h4>${MN.map(x=>{ const m=toMin(x.time);
       return `<div class="mr${m!=null&&m<cur?' past':''}" title="${esc(x.note||'')}"><b>${esc(x.name)}</b><span>${esc(x.time||'—')}</span></div>`; }).join('')}</div>`:'')+`</div>`;
   const hero=now[0]||next;
