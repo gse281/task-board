@@ -332,3 +332,4 @@
 - 2026-12-16 10:30  Meetings: reverted header layout; Hebcal tile left, Mincha card right, above the meetings again
 - 2026-12-16 10:45  Meetings: on wide screens Hebcal sits in the left margin and Mincha in the right margin, top of page
 - 2026-12-16 11:00  Meetings: Hebcal tile shows today's Hebrew date (turns over at shkiah)
+- 2026-12-16 11:15  Meetings: Hebcal and Mincha tiles pulled in tight beside the meetings column
