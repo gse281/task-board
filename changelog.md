@@ -335,3 +335,4 @@
 - 2026-12-16 11:15  Meetings: Hebcal and Mincha tiles pulled in tight beside the meetings column
 - 2026-12-15 22:14  Pick up page (pickup.html) + Sessions log hook for Claude Code (mac/install-sessions.sh); nav link added (T-886)
 - 2026-12-16 11:40  Meetings (iPhone): header stays fixed; page opens at today's meetings, scroll up for Hebcal / Mincha
+- 2026-12-18 11:00  Meetings: Fridays show Erev Shabbat card — candle lighting (shkiah−18) + Friday Minha entries (AppNotes mincha:times, "days":"fri")

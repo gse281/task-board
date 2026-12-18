@@ -172,11 +172,17 @@ function sunMin(d,rise){   // NOAA sunrise/sunset, minutes after local midnight
 // Today's Hebrew date, e.g. "6 Tevet 5787"; turns to the next day after shkiah
 function hebDate(){ const d=new Date(); if(d.getHours()*60+d.getMinutes()>=sunMin(d,false)) d.setDate(d.getDate()+1);
   try{ return new Intl.DateTimeFormat('en-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric'}).format(d); }catch(e){ return 'Holidays & dates'; } }
-function minchaToday(){ const d=new Date(), wd=d.getDay(); if(wd>4) return [];   // Sun–Thu
+// Sun–Thu: weekday list. Friday: candle lighting (shkiah − 18 min) + entries marked "days":"fri" (Shaare Emunah Friday Minha).
+// AppNotes entries: no "days" = weekday only; "days":"fri" = Friday only.
+function minchaToday(){ const d=new Date(), wd=d.getDay(); if(wd===6) return [];
   const rise=sunMin(d,true), set=sunMin(d,false), plag=Math.round(set-1.25*(set-rise)/12);
+  const notes=(minchaNote&&minchaNote.shuls)||[];
+  if(wd===5){ const out=[{name:'🕯 Candle lighting',time:hhmm(set-18),note:'18 min before shkiah'}];
+    notes.filter(x=>/fri/i.test(x.days||'')).forEach(x=>out.push({name:x.name,time:x.time,note:x.note}));
+    return out.sort((a,b)=>(toMin(a.time)??9e9)-(toMin(b.time)??9e9)); }
   const out=[{name:'KBY',time:hhmm(Math.ceil((set+40)/5)*5),note:'Mincha/Maariv · 40 after shkiah'},
              {name:"Chaim V'Shalom",time:hhmm(plag),note:'Plag Mincha'}];
-  ((minchaNote&&minchaNote.shuls)||[]).forEach(x=>out.push({name:x.name,time:x.time,note:x.note}));
+  notes.filter(x=>!x.days).forEach(x=>out.push({name:x.name,time:x.time,note:x.note}));
   return out.sort((a,b)=>(toMin(a.time)??9e9)-(toMin(b.time)??9e9)); }
 const toMin=s=>{ const m=String(s||'').match(/(\d+):(\d+)\s*([AP])/i); return m?(+m[1]%12+(/p/i.test(m[3])?12:0))*60+ +m[2]:null; };
 async function fetchMincha(){ if(!cfg.apiKey) return;
@@ -190,7 +196,7 @@ function draw(){
   // Top strip: Hebcal calendar link on the left, today's Mincha on the right (name, then time)
   const MN=minchaToday();
   h+=`<div class="top2"><a class="hcal" href="${HEBCAL}" target="_blank" rel="noopener"><span class="ic">📅</span><b>Hebcal</b><span>${esc(hebDate())}</span></a>`+
-    (MN.length?`<div class="mcard"><h4>Mincha</h4>${MN.map(x=>{ const m=toMin(x.time);
+    (MN.length?`<div class="mcard"><h4>${new Date().getDay()===5?'Erev Shabbat':'Mincha'}</h4>${MN.map(x=>{ const m=toMin(x.time);
       return `<div class="mr${m!=null&&m<cur?' past':''}" title="${esc(x.note||'')}"><b>${esc(x.name)}</b><span>${esc(x.time||'—')}</span></div>`; }).join('')}</div>`:'')+`</div>`;
   const hero=now[0]||next;
   if(hero){ const isNow=now.includes(hero);
