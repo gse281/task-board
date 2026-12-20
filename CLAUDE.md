@@ -72,4 +72,6 @@ texts Roni each due call with the number on its own line. Don't reuse or overwri
 - Calendar mail: invitations (new, updated, cancelled) go to `I`; accept / decline replies go to `A`, only when a calendar sent them (`calKind`, in the Live script).
 - Draft reply button: writes an EmailNotes Note "Draft a reply[: what to say]". The Email run drafts it (`EMAIL_RULES.md` rule 20); the page never drafts or sends by itself.
 - Kept and Hidden are stored in AppNotes, Keys `email:kept` and `email:hide` (JSON). Hidden lasts 24 h, or until a new message arrives in the thread.
+- Archive (`A`) is flat: one line per email (`makeSlim`), no project groups, full width. Every category except Kept has Archive all in its header and under its list.
+- Reply run (`runOpen`, the green button): the real mail one at a time, keyboard-first. Queue = drafts waiting for Approve, then Reply, Don't miss, Starred (`runQueue`); emails with a note Claude is still working on are left out. A reply typed there is a "Draft a reply: …" Note (rule 20), nothing more. The "real today / cleared" chip is per device (`gl.score`).
 - Never send, trash or unsubscribe from the page. Archive only on Roni's press.

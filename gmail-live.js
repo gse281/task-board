@@ -419,7 +419,7 @@ function addCss() {
 .glv-sl{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;font:800 12px ui-monospace,Menlo,monospace;background:rgba(57,199,223,.15);color:#39c7df;flex-shrink:0}
 .glv-sc{color:#07141a;background:#39c7df;border-radius:999px;padding:0 7px;font-size:11px;font-weight:800;font-style:normal;flex-shrink:0}
 .glv-xi{color:#64838d;font-size:11px;flex-shrink:0}
-.glv-arch{height:22px;border-radius:6px;border:1px solid rgba(57,199,223,.3);background:transparent;color:#8aa6af;font:700 10px ui-monospace,Menlo,monospace;cursor:pointer;padding:0 8px;flex-shrink:0;opacity:0}
+.glv-arch{height:22px;border-radius:6px;border:1px solid rgba(57,199,223,.3);background:transparent;color:#8aa6af;font:700 10px ui-monospace,Menlo,monospace;cursor:pointer;padding:0 8px;flex-shrink:0;opacity:.8}
 .glv-arch:hover{background:rgba(57,199,223,.15);color:#39c7df;opacity:1}
 /* rows list */
 .glv-list{display:flex;flex-direction:column;gap:3px;margin-bottom:6px}
@@ -534,6 +534,34 @@ function addCss() {
   .glv-bh{flex-wrap:wrap}.glv-bh h2{font-size:17px}
   .glv-st{flex:1;min-width:0;order:2;font-size:12.5px;text-align:right}
 }
+/* Archive: flat, one line per email, as many columns as fit */
+.glv-col.wide{max-width:none}
+.glv-slim{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:3px 8px;margin-bottom:6px}
+.glv-sr{display:flex;align-items:center;gap:6px;min-width:0;padding:3px 5px;border:1px solid rgba(57,199,223,.1);border-radius:7px;background:rgba(14,24,30,.5);cursor:pointer;font-size:13.5px}
+.glv-sr:hover{background:rgba(20,36,42,.8);border-color:rgba(57,199,223,.25)}
+.glv-sr b{flex:none;width:30%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.glv-sr .s{flex:1;min-width:0;color:#9fb9c2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.glv-sr .glv-rw{font-size:11.5px}.glv-sr .glv-star{font-size:15px}
+.glv-sr .glv-ck{opacity:1;height:20px;padding:0 6px}.glv-sr .kp{display:none}.glv-sr:hover .kp{display:inline-block}
+@media (hover:none){.glv-sr{padding:6px 7px;font-size:14.5px}.glv-sr .kp{display:inline-block}.glv-sr .glv-ck{height:26px;padding:0 8px}}
+/* Reply run: the real mail, one at a time */
+.glv-go{height:32px;font-size:13.5px}
+#glv-run{position:fixed;top:0;left:0;right:0;bottom:0;z-index:9000;background:#060b0f;overflow:auto;padding:calc(10px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));font:16px/1.45 -apple-system,system-ui,sans-serif;color:#e7f3f6}
+#glv-run.busy{pointer-events:none;opacity:.55}
+.glr-card{max-width:860px;margin:0 auto}
+.glr-top{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin-bottom:8px}.glr-top b{flex:1;font-size:14px;color:#8aa6af;white-space:nowrap}
+.glr-bar{height:5px;border-radius:3px;background:#12242c;margin-bottom:16px;overflow:hidden}.glr-bar i{display:block;height:100%;background:#30D158;transition:width .25s}
+.glr-cat{font:800 11px ui-monospace,Menlo,monospace;letter-spacing:1px;text-transform:uppercase;color:#e0a458}
+.glr-from{font-weight:700;font-size:17px;margin-top:4px}.glr-from span{font-weight:400;color:#64838d;font-size:13px;margin-left:8px}
+.glr-sub{margin:2px 0 8px;font-size:20px;font-weight:800;line-height:1.25}
+.glr-sum{color:#9fc3cc}.glr-adv{color:#e0a458;margin-top:3px}
+.glr-body{margin-top:10px;padding:10px 12px;border-radius:10px;background:#06141a;color:#c8dde3;font-size:15px;white-space:pre-wrap;max-height:36vh;overflow:auto}
+.glr-lb{margin-top:12px;font-size:13px;color:#8aa6af}
+.glr-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.glr-acts .glv-btn{height:38px;font-size:13.5px}
+.glr-acts i,.glr-top i{font-style:normal;margin-left:7px;padding:0 5px;border:1px solid rgba(255,255,255,.25);border-radius:4px;font-size:11px;opacity:.75}
+.glr-msg{margin-top:10px;color:#e0a458;font-size:14px;min-height:20px}
+.glr-end{text-align:center;padding:60px 10px}.glr-end h2{font-size:24px;margin:0 0 8px}.glr-end p{color:#8aa6af;margin:0 0 20px}
+@media (hover:none){.glr-acts i,.glr-top i{display:none}.glr-acts .glv-btn{height:44px;flex:1 0 30%}}
 `;
   document.head.appendChild(s);
 }
@@ -921,9 +949,36 @@ function askAt(e, msg, ok) {
   setTimeout(function(){ document.addEventListener('keydown', key, true); document.addEventListener('pointerdown', out, true); yes.focus(); }, 0);
 }
 
+// Today's count, on this device: real mail handled in the Reply run vs junk cleared. The first number is the one that matters.
+var REAL = { C: 1, B: 1, D: 1 };
+var SCORE_KEY = 'gl.score', _score = { d: '', real: 0, junk: 0 };
+function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function score() {
+  if (_score.d !== today()) {
+    try { _score = JSON.parse(localStorage.getItem(SCORE_KEY)) || _score; } catch (e) {}
+    if (_score.d !== today()) _score = { d: today(), real: 0, junk: 0 };
+  }
+  return _score;
+}
+function bump(k, n) { var s = score(); s[k] += n || 1; try { localStorage.setItem(SCORE_KEY, JSON.stringify(s)); } catch (e) {} paintScore(); }
+function scoreText() { var s = score(); return '✓ <b>' + s.real + '</b> real today' + (s.junk ? ' · ' + s.junk + ' cleared' : ''); }
+function paintScore() { var el = document.getElementById('glv-score'); if (el) el.innerHTML = scoreText(); }
+function isJunk(t) { var b = (t._c || {}).b; return !t.starred && !REAL[b] && b !== 'H' && b !== 'K'; }
+function archiveOne(t, btn) {
+  btn.textContent = '…'; btn.disabled = true;
+  var junk = isJunk(t);
+  return apiModify(t.id, { removeLabelIds: ['INBOX'] }).then(function(){
+    _threads = _threads.filter(function(x){ return x.id !== t.id; });
+    if (junk) bump('junk');
+    rebuildList(_listEl);
+  }).catch(function(){ btn.textContent = '!'; btn.disabled = false; });
+}
+
 function archiveThreads(list, btn) {
   if (btn) { btn.textContent = '…'; btn.disabled = true; }
+  var junk = list.filter(isJunk).length;
   return pool(list, 8, function(t){ return apiModify(t.id, { removeLabelIds: ['INBOX'] }); }).then(function(){
+    if (junk) bump('junk', junk);
     var ids = list.map(function(t){ return t.id; });
     _threads = _threads.filter(function(t){ return ids.indexOf(t.id) < 0; });
     if (_total) _total = Math.max(0, _total - ids.length);
@@ -966,13 +1021,7 @@ function makeRow(t, showSender) {
 
   var arch = document.createElement('button'); arch.className = 'glv-ck'; arch.textContent = 'Archive';
   if (_mv) arch.style.display = 'none';   // month view is read-only
-  arch.addEventListener('click', function(e) {
-    e.stopPropagation(); arch.textContent = '…'; arch.disabled = true;
-    apiModify(t.id, {removeLabelIds:['INBOX']}).then(function(){
-      _threads = _threads.filter(function(x){ return x.id !== t.id; });
-      rebuildList(_listEl);
-    }).catch(function(){ arch.textContent = '!'; arch.disabled = false; });
-  });
+  arch.addEventListener('click', function(e) { e.stopPropagation(); archiveOne(t, arch); });
   var c = t._c || {};
   // Row buttons sit in their own strip: only the lit ones (Kept, ✓ Task…) show at rest, so the sender name keeps its room;
   // hover floats the full strip over the right end of the row. Touch screens always show it, wrapped under the name.
@@ -1144,6 +1193,28 @@ function makeRow(t, showSender) {
   return div;
 }
 
+// Archive category: one line per email (sender · subject · date), no groups, so a screen holds many.
+function flat(L) { return L === 'N' || (L === 'A' && !_mv); }
+function makeSlim(t) {
+  var c = t._c || {}, d = document.createElement('div');
+  d.className = 'glv-sr'; d.dataset.id = t.id; d.dataset.a = t.id;
+  var more = c.summary || t.snippet || '';
+  d.title = t.senderEmail + (more ? '\n' + more : '');
+  var star = document.createElement('button'); star.className = 'glv-star'; star.textContent = '☆'; star.title = 'Star: this one is real, move it to Starred';
+  star.addEventListener('click', function(e){ e.stopPropagation(); t.starred = true; rebuildList(_listEl);
+    apiModify(t.id, { addLabelIds: ['STARRED'] }).catch(function(){ t.starred = false; rebuildList(_listEl); }); });
+  var b = document.createElement('b'); b.textContent = t.senderName;
+  var s = document.createElement('span'); s.className = 's'; s.textContent = t.subject + (more ? ' · ' + more : '');
+  var w = document.createElement('span'); w.className = 'glv-rw'; w.textContent = fmtDate(t.date);
+  var kp = document.createElement('button'); kp.className = 'glv-ck kp'; kp.textContent = 'Keep'; kp.title = 'Keep: out of this list, never in an Archive all';
+  kp.addEventListener('click', function(e){ e.stopPropagation(); toggleKeep(t); rebuildList(_listEl); });
+  var ar = document.createElement('button'); ar.className = 'glv-ck'; ar.textContent = '✓'; ar.title = 'Archive';
+  ar.addEventListener('click', function(e){ e.stopPropagation(); archiveOne(t, ar); });
+  d.append(star, b, s, w, kp, ar);
+  d.addEventListener('click', function(){ if (Date.now() < _quietUntil) return; location.href = (IS_PHONE ? SH_URL : SH_APP) + t.id; });
+  return d;
+}
+
 // ── Rebuild list ───────────────────────────────────────────────────────────────
 
 // Keep the email you're looking at in the same spot when the list redraws (emails still
@@ -1218,7 +1289,7 @@ function cycleCat(L) {
     BUCKETS.forEach(function(b){ if (b[0] !== L && isOpen(b[0])) closeCat(b[0]); });
     _expanded['bk-' + L] = true; setFold(L, true); return true;
   }
-  if (L !== 'N' && _pjAll[L] === true) { setFold(L, false); return false; }
+  if (!flat(L) && _pjAll[L] === true) { setFold(L, false); return false; }
   closeCat(L); return false;
 }
 function toggleCat(L) {
@@ -1278,13 +1349,16 @@ function rebuildList(listEl) {
     sh.innerHTML = '<span class="glv-sl">' + ic(bk[2]) + '</span><h2></h2><i class="glv-sc">' + its.length + '</i><span class="glv-xi">' + (open ? '▾' : '▸') + '</span>';
     sh.querySelector('h2').textContent = bk[1];
     var go = null, kept = 0;
-    if (!_mv && L === 'N') {   // Not sorted yet has no subgroups, so it keeps its own Archive all; the rest archive per subgroup
+    // Every category has its own Archive all, in the header and again under the list (Kept never has one).
+    // Real-mail categories ask in the middle of the screen, so a double click can't archive them.
+    var askEv = function(e){ return REAL[L] || L === 'Z' || L === 'H' ? null : e; };
+    if (!_mv && L !== 'K') {
       go = its.filter(function(t){ return !_keep[t.id]; }); kept = its.length - go.length;
       var all = document.createElement('button'); all.className = 'glv-btn glv-aa';
       all.textContent = 'Archive ' + (kept ? go.length + ' (' + kept + ' kept)' : 'all ' + go.length);
       all.disabled = !go.length;
       all.addEventListener('click', function(e){ e.stopPropagation();
-        askAt(e, 'Archive ' + go.length + ' in "' + bk[1] + '"?' + (kept ? ' (' + kept + ' kept stay)' : ''), function(){ archiveThreads(go, all); }); });
+        askAt(askEv(e), 'Archive ' + go.length + ' in "' + bk[1] + '"?' + (kept ? ' (' + kept + ' kept stay)' : ''), function(){ archiveThreads(go, all); }); });
       sh.insertBefore(all, sh.querySelector('.glv-xi'));
     }
     if (L === 'N' && window.TE && TE.key && TE.key()) {
@@ -1304,7 +1378,7 @@ function rebuildList(listEl) {
         sh.insertBefore(b, sh.querySelector('.glv-xi'));
       });
     }
-    if (L !== 'N' && open) {
+    if (!flat(L) && open) {
       var allOpen = _pjAll[L] === true;
       var fb = document.createElement('button'); fb.className = 'glv-btn glv-aa glv-fold';
       fb.textContent = allOpen ? '⊟' : '⊞'; fb.title = allOpen ? 'Fold all groups here' : 'Unfold all groups here';
@@ -1323,6 +1397,10 @@ function rebuildList(listEl) {
       var list = document.createElement('div'); list.className = 'glv-list';
       if (L === 'N') {
         its.forEach(function(t){ list.appendChild(makeRow(t, true)); });
+      } else if (L === 'A' && !_mv) {
+        list.className = 'glv-slim';
+        its.slice().sort(function(a, b){ return a.senderName.toLowerCase().localeCompare(b.senderName.toLowerCase()) || b.date - a.date; })
+          .forEach(function(t){ list.appendChild(makeSlim(t)); });
       } else {
         var g = {}, noted = L === 'D' ? its.filter(hasNote) : [];
         its.forEach(function(t){ if (noted.indexOf(t) >= 0) return; var k = t._c.project || 'Other'; (g[k] = g[k] || []).push(t); });
@@ -1379,10 +1457,22 @@ function rebuildList(listEl) {
         }
       }
       sec.appendChild(list);
-      if (L === 'N' && go && go.length > 3) sec.appendChild(bottomArchive('bk-' + L, 'Archive ' + (kept ? go.length + ' (' + kept + ' kept)' : 'all ' + go.length), 'Archive ' + go.length + ' in "' + bk[1] + '"?' + (kept ? ' (' + kept + ' kept stay)' : ''), go));
+      if (go && go.length > 1) {
+        var bb = document.createElement('button'); bb.className = 'glv-btn glv-ab'; bb.dataset.a = 'ab-bk-' + L;
+        bb.textContent = 'Archive ' + (kept ? go.length + ' (' + kept + ' kept)' : 'all ' + go.length) + ' · ' + bk[1];
+        bb.addEventListener('click', function(e){ e.stopPropagation();
+          askAt(askEv(e), 'Archive ' + go.length + ' in "' + bk[1] + '"?' + (kept ? ' (' + kept + ' kept stay)' : ''), function(){ archiveThreads(go, bb); }); });
+        sec.appendChild(bb);
+      }
     }
+    if (L === 'A' && !_mv && shown.length === 1) colEls[0].classList.add('wide');
     colEls[si % nCol].appendChild(sec);
   });
+  if (_runBtn) { var rq = _mv ? 0 : runQueue().length; _runBtn.innerHTML = '▸ Reply run' + (rq ? ' · ' + rq : ''); _runBtn.disabled = !rq; }
+  if (!_runTried && !_mv && _threads.length) {   // came back from Superhuman mid-run: carry on at the same email
+    _runTried = true;
+    try { var rs = JSON.parse(sessionStorage.getItem('gl.run') || 'null'); if (rs && Date.now() - rs.at < 30 * 60e3) setTimeout(function(){ runOpen(rs.id); }, 0); } catch (e) {}
+  }
   frag.appendChild(cols);
   if (!shown.length && _threads.length && !_loading) {
     var pick = document.createElement('div'); pick.className = 'glv-pick';
@@ -1405,6 +1495,179 @@ function rebuildList(listEl) {
   var sc = scroller(listEl), anc = saveAnchor(sc);
   listEl.replaceChildren(frag);
   restoreAnchor(sc, anc);
+}
+
+// ── Reply run ──────────────────────────────────────────────────────────────────
+// The real mail, one email on screen at a time, so answering moves as fast as archiving junk.
+// Order: drafts waiting for your Approve, then Reply, Don't miss, Starred. Emails Claude is already working on are left out.
+// Nothing is sent from here: a reply is an instruction for the Email run (rule 20), or an Approve of its draft.
+var _run = null, _runBody = {}, _runBtn = null, _runTried = false;
+function byId(id) { for (var i = 0; i < _threads.length; i++) if (_threads[i].id === id) return _threads[i]; return null; }
+function draftReady(t) { var r = _scan.byThread[t.id]; return r && r.rid && r.status === 'New' && r.draft ? r : null; }
+function runQueue() {
+  var ready = [], rest = [], ord = { C: 0, B: 1, D: 2 };
+  _threads.forEach(function(t){
+    var c = t._c || classify(t), r = _scan.byThread[t.id], n = _notes[t.id];
+    if (c.b === 'X' || c.b === 'Z' || (r && r.status === 'Approved')) return;
+    if (draftReady(t)) { ready.push(t); return; }
+    var b = c.b === 'H' && t.starred ? 'D' : c.b;
+    if (!REAL[b]) return;
+    if (n && n.note && !/^\?/.test(n.result || '')) return;   // Claude has it; a "?" means it needs your answer
+    t._rb = b; rest.push(t);
+  });
+  rest.sort(function(a, b){ return ord[a._rb] - ord[b._rb] || (a._rb === 'D' ? rk(a.id) - rk(b.id) : b.date - a.date); });
+  return ready.concat(rest).map(function(t){ return t.id; });
+}
+function runOpen(startId) {
+  if (_run || _mv) return;
+  var q = runQueue(), i = startId ? q.indexOf(startId) : 0;
+  if (startId && i < 0) { try { sessionStorage.removeItem('gl.run'); } catch (e) {} return; }
+  var el = document.createElement('div'); el.id = 'glv-run'; document.body.appendChild(el);
+  _run = { q: q, i: i, n: 0, el: el, snz: false, msg: '' };
+  document.addEventListener('keydown', runKey, true);
+  runDraw();
+}
+function runClose() {
+  if (!_run) return;
+  document.removeEventListener('keydown', runKey, true); _run.el.remove(); _run = null;
+  try { sessionStorage.removeItem('gl.run'); } catch (e) {}
+  rebuildList(_listEl);
+}
+function runStep(d) { var R = _run; R.i = Math.max(0, Math.min(R.q.length, R.i + d)); R.snz = false; R.msg = ''; runDraw(); }
+function runDone() { var R = _run; R.q.splice(R.i, 1); R.n++; R.snz = false; R.msg = ''; bump('real'); runDraw(); rebuildList(_listEl); }
+// One action on the current email: wait for it to save, then on to the next.
+function runAct(p) {
+  var R = _run; R.el.classList.add('busy');
+  p.then(function(){ if (_run !== R) return; R.el.classList.remove('busy'); runDone(); })
+   .catch(function(){ if (_run !== R) return; R.el.classList.remove('busy'); R.msg = 'Not saved. Try again.'; runDraw(); });
+}
+function runTell(t, text, reply) {
+  var n = _notes[t.id], old = n && n.note ? n.note.trim() + '\n' : '';
+  if (!reply && !text.trim()) return;
+  runAct(saveNote(t, old + (reply ? 'Draft a reply' + (text.trim() ? ': ' + text.trim() : '') : text.trim())));
+}
+function runApprove(t, r, ta, to) {
+  var v = ta.value.trim(), list = ''; if (!v) { _run.msg = 'Draft is empty.'; return runDraw(); }
+  if (to) {
+    var L = to.value.split(',').map(function(x){ return x.trim(); }).filter(Boolean);
+    if (!L.length || !L.every(function(x){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x); })) { _run.msg = 'Check the forward address.'; return runDraw(); }
+    list = L.join(', ');
+  }
+  runAct(approveDraft(t, r, v, list));
+}
+var RUN_ACTS = {
+  open: function(t){ _run.msg = 'Opened in Superhuman. When you are back: E archive, S unstar, J next.'; runDraw(); location.href = (IS_PHONE ? SH_URL : SH_APP) + t.id; },
+  snooze: function(t){ if (t.starred && hasKey()) { _run.snz = !_run.snz; runDraw(); } else { setHide(t, true); runDone(); } },
+  task: function(t){
+    var name = prompt('Task', 'Email: ' + t.subject + ' (' + t.senderName + ')'); if (!name || !name.trim()) return;
+    createTask(t, name.trim()).then(function(){ if (_run) { _run.msg = '✓ Task made. E archive, J next.'; runDraw(); } })
+      .catch(function(){ if (_run) { _run.msg = 'Task not saved. Try again.'; runDraw(); } });
+  },
+  unstar: function(t){ if (!t.starred) return; runAct(apiModify(t.id, { removeLabelIds: ['STARRED'] }).then(function(){ t.starred = false; })); },
+  archive: function(t){ runAct(apiModify(t.id, { removeLabelIds: ['INBOX'] }).then(function(){ _threads = _threads.filter(function(x){ return x.id !== t.id; }); })); }
+};
+function runKey(e) {
+  var R = _run; if (!R || document.getElementById('glv-ask')) return;
+  var ae = document.activeElement, typing = ae && /INPUT|TEXTAREA/.test(ae.tagName);
+  if (typing) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ae.blur(); } return; }
+  if (e.metaKey || e.ctrlKey || e.altKey || R.el.classList.contains('busy')) return;
+  var t = byId(R.q[R.i]), k = e.key.length === 1 ? e.key.toLowerCase() : e.key, hit = true;
+  if (k === 'Escape') runClose();
+  else if (k === 'j' || k === 'ArrowRight' || k === 'n' || k === ' ') runStep(1);
+  else if (k === 'k' || k === 'ArrowLeft') runStep(-1);
+  else if (!t) hit = false;
+  else if (R.snz && /^[1-5]$/.test(k)) runAct(setSnooze(t, wakeAt([1, 3, 7, 14, 30][k - 1])));
+  else if (k === 'r') { var box = R.el.querySelector('.glv-note-in'); if (box) box.focus(); }
+  else if (k === 'a' && draftReady(t)) { var ok = R.el.querySelector('.glr-ok'); if (ok) ok.click(); }
+  else if (k === 'o' || k === 'Enter') RUN_ACTS.open(t);
+  else if (k === 'h') RUN_ACTS.snooze(t);
+  else if (k === 't' && hasKey()) RUN_ACTS.task(t);
+  else if (k === 's') RUN_ACTS.unstar(t);
+  else if (k === 'e') RUN_ACTS.archive(t);
+  else hit = false;
+  if (hit) { e.preventDefault(); e.stopPropagation(); }
+}
+function runDraw() {
+  var R = _run; if (!R) return;
+  while (R.i < R.q.length && !byId(R.q[R.i])) R.q.splice(R.i, 1);   // gone from the inbox meanwhile
+  var t = byId(R.q[R.i]), el = R.el, left = R.q.length - R.i;
+  function mk(tag, cls, txt) { var x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; }
+  function btn(label, key, fn, cls) {
+    var b = mk('button', 'glv-btn' + (cls ? ' ' + cls : ''), label); if (key) b.appendChild(mk('i', '', key));
+    b.addEventListener('click', fn); return b;
+  }
+  var card = mk('div', 'glr-card'), top = mk('div', 'glr-top');
+  top.append(btn('✕ Close', 'esc', runClose), mk('b', '', R.n + ' done · ' + left + ' to go'));
+  var sc = mk('span', 'glv-chip'); sc.innerHTML = scoreText(); top.appendChild(sc);
+  var bar = mk('div', 'glr-bar'), fill = mk('i'); fill.style.width = (R.n + left ? Math.round(R.n / (R.n + R.q.length) * 100) : 100) + '%'; bar.appendChild(fill);
+  card.append(top, bar);
+  try { if (t) sessionStorage.setItem('gl.run', JSON.stringify({ id: t.id, at: Date.now() })); else sessionStorage.removeItem('gl.run'); } catch (e) {}
+
+  if (!t) {   // end of the queue: now the junk, in one press
+    var end = mk('div', 'glr-end'), junk = _threads.filter(function(x){ return (x._c || {}).b === 'A' && !_keep[x.id]; });
+    end.append(mk('h2', '', R.n ? R.n + ' real ' + (R.n === 1 ? 'email' : 'emails') + ' handled' : 'Nothing waiting on you'),
+               mk('p', '', R.q.length ? R.q.length + ' skipped. ← goes back to them.' : 'The real mail is clear.'));
+    var ea = mk('div', 'glr-acts'); ea.style.justifyContent = 'center';
+    if (junk.length) {
+      var jb = btn('Archive all ' + junk.length + ' in Archive', '', function(e){ askAt(e, 'Archive ' + junk.length + ' in "Archive"?', function(){ archiveThreads(junk, jb).then(runDraw); }); });
+      ea.appendChild(jb);
+    }
+    ea.appendChild(btn('Done', 'esc', runClose, 'ok'));
+    end.appendChild(ea); card.appendChild(end); el.replaceChildren(card); return;
+  }
+
+  var c = t._c || classify(t), r = _scan.byThread[t.id], n = _notes[t.id], dr = draftReady(t);
+  var name = (BUCKETS.filter(function(b){ return b[0] === c.b; })[0] || [])[1] || '';
+  card.appendChild(mk('div', 'glr-cat', (dr ? 'Draft ready · ' : '') + name + (c.project ? ' · ' + c.project : '')));
+  var from = mk('div', 'glr-from', (t.youLast ? 'You · ' : '') + t.senderName); from.appendChild(mk('span', '', t.senderEmail + ' · ' + fmtDate(t.date) + (t.msgCount > 1 ? ' · ' + t.msgCount + ' messages' : '')));
+  card.append(from, mk('div', 'glr-sub', t.subject));
+  if (c.summary) { var sm = mk('div', 'glr-sum'); sm.innerHTML = hlText(c.summary); card.appendChild(sm); }
+  if (c.advice) card.appendChild(mk('div', 'glr-adv', '→ ' + c.advice));
+  if (n && n.note) { var nb = mk('div', 'glv-note', n.note); if (n.result) nb.appendChild(mk('div', 'glv-note-res', n.result)); card.appendChild(nb); }
+  if (r && r.question && !dr) card.appendChild(mk('div', 'glr-adv', '? ' + r.question));
+
+  var body = mk('div', 'glr-body', _runBody[t.id] || 'Loading the email…'); card.appendChild(body);
+  if (!_runBody[t.id]) apiBody(t.id).then(function(txt){ _runBody[t.id] = (txt || '(no text)').slice(0, 6000); if (_run && byId(_run.q[_run.i]) === t) body.textContent = _runBody[t.id]; })
+    .catch(function(){ body.textContent = t.snippet || '(could not load the email)'; });
+
+  var acts = mk('div', 'glr-acts');
+  if (dr) {
+    card.appendChild(mk('div', 'glr-lb', dr.forwardTo ? 'Forward to (not a reply):' : 'Reply in thread to ' + t.senderName + '. Edit if needed.'));
+    var to = null;
+    if (dr.forwardTo) { to = mk('input', 'glv-note-in'); to.type = 'text'; to.value = dr.editTo !== undefined ? dr.editTo : dr.forwardTo; to.addEventListener('input', function(){ dr.editTo = to.value; }); card.appendChild(to); }
+    var ta = mk('textarea', 'glv-note-in'); ta.rows = 6; ta.value = dr.edit !== undefined ? dr.edit : dr.draft;
+    ta.addEventListener('input', function(){ dr.edit = ta.value; });
+    ta.addEventListener('keydown', function(e){ if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); runApprove(t, dr, ta, to); } });
+    card.appendChild(ta);
+    acts.appendChild(btn(dr.forwardTo ? 'Approve & forward' : 'Approve & send', 'A', function(){ runApprove(t, dr, ta, to); }, 'ok glr-ok'));
+  } else if (hasKey()) {
+    card.appendChild(mk('div', 'glr-lb', 'What should the reply say? A few words is enough. Claude writes it, you approve it here later.'));
+    var say = mk('textarea', 'glv-note-in'); say.rows = 2; say.placeholder = 'e.g. yes, Thursday works · no, send a revised number · (blank = Claude decides)';
+    say.addEventListener('keydown', function(e){
+      if (e.key !== 'Enter' || e.shiftKey) return;
+      e.preventDefault(); runTell(t, say.value, !e.altKey);
+    });
+    card.appendChild(say);
+    acts.appendChild(btn('Claude drafts it', 'R then ↵', function(){ runTell(t, say.value, true); }, 'ok'));
+    acts.appendChild(btn('Other instruction', '⌥↵', function(){ if (!say.value.trim()) { say.focus(); return; } runTell(t, say.value, false); }));
+  }
+  acts.appendChild(btn('Reply myself', 'O', function(){ RUN_ACTS.open(t); }));
+  acts.appendChild(btn(t.starred && hasKey() ? 'Snooze' : 'Hide 24h', 'H', function(){ RUN_ACTS.snooze(t); }));
+  if (hasKey()) acts.appendChild(btn(_tasked[t.id] ? '✓ Task' : 'Task', 'T', function(){ RUN_ACTS.task(t); }));
+  if (t.starred) acts.appendChild(btn('Unstar', 'S', function(){ RUN_ACTS.unstar(t); }));
+  acts.appendChild(btn('Archive', 'E', function(){ RUN_ACTS.archive(t); }));
+  if (R.i > 0) acts.appendChild(btn('← Back', 'K', function(){ runStep(-1); }));
+  acts.appendChild(btn('Skip →', 'J', function(){ runStep(1); }));
+  card.appendChild(acts);
+  if (R.snz) {
+    var zr = mk('div', 'glr-acts');
+    [['Tomorrow', 1], ['3 days', 3], ['1 week', 7], ['2 weeks', 14], ['1 month', 30]].forEach(function(o, i){
+      zr.appendChild(btn(o[0], String(i + 1), function(){ runAct(setSnooze(t, wakeAt(o[1]))); }));
+    });
+    card.appendChild(zr);
+  }
+  card.appendChild(mk('div', 'glr-msg', R.msg));
+  el.replaceChildren(card); el.scrollTop = 0;
 }
 
 // ── Screens ────────────────────────────────────────────────────────────────────
@@ -1544,6 +1807,12 @@ function buildPanel(host) {
   });
   bar.appendChild(refreshBtn);
 
+  // Reply run: the real mail (drafts to approve, Reply, Don't miss, Starred), one at a time.
+  var runBtn = document.createElement('button'); runBtn.className = 'glv-btn ok glv-go'; runBtn.textContent = '▸ Reply run';
+  runBtn.title = 'The real emails, one at a time: say what to answer, approve, snooze or archive. Keyboard-first.';
+  runBtn.addEventListener('click', function(){ runOpen(); });
+  _runBtn = runBtn; bar.appendChild(runBtn);
+
   // Master: close / open every category.
   var anyOpen = BUCKETS.some(function(b){ return isOpen(b[0]); });
   var mb = document.createElement('button'); mb.className = 'glv-btn';
@@ -1584,6 +1853,9 @@ function buildPanel(host) {
     mo.addEventListener('click', toggleMonth);
     chips.appendChild(mo);
   }
+  var sc2 = document.createElement('span'); sc2.className = 'glv-chip'; sc2.id = 'glv-score'; sc2.innerHTML = scoreText();
+  sc2.title = 'Today on this device: real emails handled in the Reply run, and junk archived';
+  chips.appendChild(sc2);
   bar.appendChild(chips);   // the per-category counts are in the rail on the left
 
   var st = document.createElement('div'); st.className = 'glv-st';
