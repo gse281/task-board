@@ -340,3 +340,4 @@
 - 2026-12-20 22:58  Calls app icon: phone handset in the cyan theme with the signature, matching Meetings and Email
 - 2026-12-20 10:25  Email: Archive list reads down each column (A–Z top to bottom), not across
 - 2026-12-20 11:40  Email: Claude's summary is italic with a cyan bar (list rows, Reply run, Archive lines), so it stands apart from the email's own text
+- 2026-12-20 11:43  Email Scan tab (and the Email run panel on Dashboard / Focus 2): Claude's summary is italic, apart from the subject and email text

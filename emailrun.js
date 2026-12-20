@@ -111,7 +111,7 @@ function card(r,n,L){
   const d=document.createElement('div'); d.className='er-it';
   const link=(r.ThreadId?'<a href="'+SHU+esc(r.ThreadId)+'" class="er-a" title="Open in Superhuman">⚡</a> ':'')+(r.Link?'<a href="'+esc(r.Link)+'" target="_blank" rel="noopener" class="er-a" style="margin-left:4px" title="Open in Gmail">✉️</a>':'');
   d.innerHTML='<div class="er-h"><span class="er-n">'+L+n+'</span><b>'+esc(r.From||r.FromEmail)+'</b>'+(r.Received?'<span class="er-w">'+esc(r.Received)+'</span>':'')+link+'</div>'+
-    '<div class="er-s"><b>'+esc(r.Subject)+'</b>'+(r.Summary?' — '+hl(r.Summary):'')+'</div>'+
+    '<div class="er-s"><b>'+esc(r.Subject)+'</b>'+(r.Summary?' — <em class="er-sum">'+hl(r.Summary)+'</em>':'')+'</div>'+
     (r.Advice?'<div class="er-adv">→ '+esc(r.Advice)+'</div>':'');
   const row=document.createElement('div'); row.className='er-b';
   const mk=(t,cls,fn)=>{ const b=document.createElement('button'); b.type='button'; b.className='er-btn '+(cls||''); b.textContent=t; b.onclick=e=>{e.stopPropagation(); fn();}; row.appendChild(b); return b; };
@@ -187,7 +187,7 @@ function wideRow(r,n,L,tag){
     return d;
   }
   d.innerHTML='<div class="erw-h"><span class="er-n">'+tag+n+'</span><span class="erw-f" title="'+esc(r.FromEmail)+'">'+esc(r.From||r.FromEmail)+'</span><span class="erw-w">'+esc(r.Received||'')+'</span>'+link+'</div>'+
-    '<div class="erw-s"><b>'+esc(r.Subject)+'</b>'+(r.Summary?' — '+hl(r.Summary):'')+'</div>'+
+    '<div class="erw-s"><b>'+esc(r.Subject)+'</b>'+(r.Summary?' — <em class="er-sum">'+hl(r.Summary)+'</em>':'')+'</div>'+
     (r.Advice?'<div class="erw-adv">→ '+esc(r.Advice)+'</div>':'');
   { const h=d.querySelector('.erw-h'); h.insertBefore(starBtn(r),h.querySelector('.erw-w')); }
   const mk=(host,t,cls,fn)=>{ const b=document.createElement('button'); b.type='button'; b.className='erw-btn '+(cls||''); b.textContent=t; b.onclick=e=>{e.preventDefault();e.stopPropagation(); fn();}; host.appendChild(b); return b; };
@@ -328,7 +328,7 @@ const CSS=`.er-trig .er-cnt{background:#e0a458;color:#07141a;border-radius:999px
 .er-it{background:rgba(20,36,42,.7);border-radius:10px;padding:9px 11px;margin-top:8px}
 .er-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.er-w{color:#64838d;font-size:12px}.er-a{margin-left:auto;text-decoration:none}
 .er-n{font:700 11px ui-monospace,Menlo,monospace;color:#39c7df;min-width:22px}
-.er-s{margin-top:3px;color:#bfe3ec;overflow-wrap:anywhere}.er-s mark.hl.star,.erw-s mark.hl.star{background:rgba(224,164,88,.35);color:#ffe0a8}.er-s mark.hl,.erw-s mark.hl{background:rgba(224,164,88,.2);color:#ffd28a;border-radius:3px;padding:0 2px;font-weight:700}.er-adv{margin-top:4px;color:#e0a458;font-size:13px}.er-q{margin-top:6px;color:#e0a458;font-weight:700}
+.er-s{margin-top:3px;color:#bfe3ec;overflow-wrap:anywhere}.er-sum{font-style:italic;color:#a9d5df}.er-s mark.hl.star,.erw-s mark.hl.star{background:rgba(224,164,88,.35);color:#ffe0a8}.er-s mark.hl,.erw-s mark.hl{background:rgba(224,164,88,.2);color:#ffd28a;border-radius:3px;padding:0 2px;font-weight:700}.er-adv{margin-top:4px;color:#e0a458;font-size:13px}.er-q{margin-top:6px;color:#e0a458;font-weight:700}
 .er-ta{width:100%;box-sizing:border-box;margin-top:7px;background:#06161c;border:1px solid rgba(57,199,223,.3);border-radius:10px;color:#e7f3f6;font:14px/1.4 -apple-system,system-ui,sans-serif;padding:8px 10px;resize:vertical}
 .er-b{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .er-btn{flex:1;min-height:34px;border-radius:10px;border:1px solid rgba(57,199,223,.3);background:rgba(57,199,223,.07);color:#e7f3f6;font:700 12px ui-monospace,Menlo,monospace;cursor:pointer;padding:0 10px}
