@@ -534,6 +534,9 @@ function addCss() {
   .glv-bh{flex-wrap:wrap}.glv-bh h2{font-size:17px}
   .glv-st{flex:1;min-width:0;order:2;font-size:12.5px;text-align:right}
 }
+/* Claude's summary: italic with a cyan bar, so it never reads as the email's own text */
+.glv-rsnip.sum,.glr-sum{font-style:italic;color:#a9d5df;border-left:2px solid rgba(57,199,223,.65);padding-left:8px;margin-top:4px}
+.glv-sr .s em{color:#a9d5df}
 /* Archive: flat, one line per email, as many columns as fit */
 .glv-col.wide{max-width:none}
 .glv-slim{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:3px 8px;margin-bottom:6px}
@@ -1204,7 +1207,8 @@ function makeSlim(t) {
   star.addEventListener('click', function(e){ e.stopPropagation(); t.starred = true; rebuildList(_listEl);
     apiModify(t.id, { addLabelIds: ['STARRED'] }).catch(function(){ t.starred = false; rebuildList(_listEl); }); });
   var b = document.createElement('b'); b.textContent = t.senderName;
-  var s = document.createElement('span'); s.className = 's'; s.textContent = t.subject + (more ? ' · ' + more : '');
+  var s = document.createElement('span'); s.className = 's'; s.textContent = t.subject + (more ? ' · ' : '');
+  if (more) { var mx = document.createElement(c.summary ? 'em' : 'span'); mx.textContent = more; s.appendChild(mx); }
   var w = document.createElement('span'); w.className = 'glv-rw'; w.textContent = fmtDate(t.date);
   var kp = document.createElement('button'); kp.className = 'glv-ck kp'; kp.textContent = 'Keep'; kp.title = 'Keep: out of this list, never in an Archive all';
   kp.addEventListener('click', function(e){ e.stopPropagation(); toggleKeep(t); rebuildList(_listEl); });

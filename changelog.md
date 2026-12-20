@@ -339,3 +339,4 @@
 - 2026-12-20 20:46  Email: Reply run (real mail one at a time, keyboard-first, "real today" count); Archive is a flat full-width list; Archive all on top and bottom of every category
 - 2026-12-20 22:58  Calls app icon: phone handset in the cyan theme with the signature, matching Meetings and Email
 - 2026-12-20 10:25  Email: Archive list reads down each column (A–Z top to bottom), not across
+- 2026-12-20 11:40  Email: Claude's summary is italic with a cyan bar (list rows, Reply run, Archive lines), so it stands apart from the email's own text
