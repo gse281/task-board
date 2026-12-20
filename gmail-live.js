@@ -1399,6 +1399,11 @@ function rebuildList(listEl) {
         its.forEach(function(t){ list.appendChild(makeRow(t, true)); });
       } else if (L === 'A' && !_mv) {
         list.className = 'glv-slim';
+        // Reads down each column, then on to the next one (A–Z by sender, top to bottom).
+        var sw = (shown.length === 1 ? cw : cw / nCol) || 340, sCols = Math.max(1, Math.floor((sw + 8) / 338));
+        list.style.gridTemplateColumns = 'repeat(' + sCols + ',minmax(0,1fr))';
+        list.style.gridTemplateRows = 'repeat(' + Math.ceil(its.length / sCols) + ',auto)';
+        list.style.gridAutoFlow = 'column';
         its.slice().sort(function(a, b){ return a.senderName.toLowerCase().localeCompare(b.senderName.toLowerCase()) || b.date - a.date; })
           .forEach(function(t){ list.appendChild(makeSlim(t)); });
       } else {
