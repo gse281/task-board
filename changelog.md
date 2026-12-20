@@ -337,3 +337,4 @@
 - 2026-12-16 11:40  Meetings (iPhone): header stays fixed; page opens at today's meetings, scroll up for Hebcal / Mincha
 - 2026-12-18 11:00  Meetings: Fridays show Erev Shabbat card — candle lighting (shkiah−18) + Friday Minha entries (AppNotes mincha:times, "days":"fri")
 - 2026-12-20 20:46  Email: Reply run (real mail one at a time, keyboard-first, "real today" count); Archive is a flat full-width list; Archive all on top and bottom of every category
+- 2026-12-20 22:58  Calls app icon: phone handset in the cyan theme with the signature, matching Meetings and Email
