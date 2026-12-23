@@ -343,3 +343,5 @@
 - 2026-12-20 11:43  Email Scan tab (and the Email run panel on Dashboard / Focus 2): Claude's summary is italic, apart from the subject and email text
 - 2026-12-22 19:09  AIOS map: Skills has a Tune-up group for /doctor prompt-audit; CLAUDE.md audited (work iMac name, missing files, audit rule)
 - 2026-12-22 20:00  mac/prompt-audit.sh: one-line Claude Code update + prompt audit per Mac; email rules 7 and 10 file drafts under C · Reply
+- 2026-12-23 10:30  Pinch-zoom allowed everywhere (iPhone Tasks/Email app, Meetings, Call; swipe gestures ignore two-finger touches)
+- 2026-12-23 10:30  Meetings: street addresses bigger and one tap opens Waze directions

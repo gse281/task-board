@@ -62,8 +62,8 @@ textarea.te-i{resize:vertical;min-height:44px}
 @media(max-width:420px){ .te-3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} }
 /* iPhone: never wider than the sheet — every cell / input can shrink; date & time inputs included (iOS gives them an intrinsic min width) */
 .te,.te *{box-sizing:border-box}
-.te{max-width:100vw;overflow:hidden;touch-action:pan-y}
-.te-b{width:100%;overflow-x:hidden!important;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+.te{max-width:100vw;overflow:hidden;touch-action:pan-y pinch-zoom}
+.te-b{width:100%;overflow-x:hidden!important;overflow-y:auto;touch-action:pan-y pinch-zoom;overscroll-behavior:contain}
 .te-r,.te-2>*,.te-3>*{min-width:0}
 .te-i{min-width:0;max-width:100%;display:block}
 input.te-i[type=date],input.te-i[type=datetime-local]{-webkit-appearance:none;appearance:none;min-width:0;width:100%;min-height:44px;text-align:left}
