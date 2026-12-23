@@ -82,5 +82,5 @@ texts Roni each due call with the number on its own line. Don't reuse or overwri
 
 ## 5. Prompt audit
 
-After a Claude Code update or a model change, run `/doctor prompt-audit` in this repo (needs Claude Code 2.1.283+). It reports first and edits only what Roni approves.
+After a Claude Code update or a model change, run `/doctor prompt-audit` in this repo (needs Claude Code 2.1.283+). `mac/prompt-audit.sh` does the update, model and audit in one line on any Mac but the M5, then ticks that Mac off in AppNotes (`prompt-audit:<mac>`). It reports first and edits only what Roni approves.
 Then update the "Tune-up" group under Skills in `aios-data.js` (date, what was fixed, what is open).

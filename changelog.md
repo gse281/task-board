@@ -342,3 +342,4 @@
 - 2026-12-20 11:40  Email: Claude's summary is italic with a cyan bar (list rows, Reply run, Archive lines), so it stands apart from the email's own text
 - 2026-12-20 11:43  Email Scan tab (and the Email run panel on Dashboard / Focus 2): Claude's summary is italic, apart from the subject and email text
 - 2026-12-22 19:09  AIOS map: Skills has a Tune-up group for /doctor prompt-audit; CLAUDE.md audited (work iMac name, missing files, audit rule)
+- 2026-12-22 20:00  mac/prompt-audit.sh: one-line Claude Code update + prompt audit per Mac; email rules 7 and 10 file drafts under C · Reply
