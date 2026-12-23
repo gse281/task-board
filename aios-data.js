@@ -58,8 +58,15 @@ branches: [
     ['School/program','warn','No file for the program behind ESC/PH/HSS courses'],
     ['Shabbat rule','warn','Only inside routine prompts, not in preferences'],
     ['Stale areas','warn','Cove, Northern Blvd, Brunswick last updated Jul–Aug']]}]},
-{ id:'skills', label:'Skills', sum:'17 + 1 plugin', groups:[
-  { h:'In use', items:[['drive-to-done','ok','Yours — Jack Dushey, 539 roof'],['morning','ok','Daily brief'],['chrome-browser','ok','Preferred browser']]},
+{ id:'skills', label:'Skills', sum:'tune-up 12/22 · 4 of yours', groups:[
+  { h:'Tune-up: /doctor prompt-audit', items:[
+    ['What it does','','Checks CLAUDE.md, rules and skills for stale facts, contradictions and wording written for older models. Reports first; edits only what you approve.'],
+    ['When','','After every Claude Code update or model change: claude update → /model → /doctor prompt-audit'],
+    ['Audit by hand 12/22/26','ok','From the cloud: task-board CLAUDE.md, EMAIL_RULES.md and your 4 skills. CLAUDE.md fixed.'],
+    ['Run it on each Mac','warn','Not run yet. Terminal: claude update; cd ~/task-board && claude --model claude-opus-5-6 "/doctor prompt-audit"'],
+    ['2 skill fixes','warn','email-with-attachments (file folder), shul-fundraising-outreach (message template, which Mac). Waiting for your save.'],
+    ['Email rules: draft bucket','warn','Rule 7 files drafts under D, rule 20 under C. Pick one.']]},
+  { h:'In use', items:[['drive-to-done','ok','Yours — Jack Dushey, 539 roof'],['rmb-shared-list','ok','Yours — RMB review app'],['email-with-attachments','ok','Yours — drafts with files + SHDL'],['shul-fundraising-outreach','ok','Yours — WhatsApp campaigns'],['morning','ok','Daily brief'],['chrome-browser','ok','Preferred browser']]},
   { h:'Available', items:[['docs','',''],['xlsx','',''],['pdf','',''],['docx','','Only when Word is named'],['google-workspace','','Only for Google files'],['built-in-browser','',''],['computer-use','',''],['deep-research','',''],['skill-creator','','']]},
   { h:'Likely unused', items:[['pptx','off','Slides type is default'],['video-making','off',''],['import-memory','off','One-time'],['setup-claude','off','Onboarding']]},
   { h:'Overlaps', items:[

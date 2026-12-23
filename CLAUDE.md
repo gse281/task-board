@@ -7,7 +7,7 @@ Static site on GitHub Pages (`gse281/task-board`). No build step. Data lives in 
 The AIOS map (`aios.html` › Open items › Claude Code) shows every Claude Code session's open items, from every device.
 It reads Airtable table **AppNotes** (`tblfAeWMfvocVGxZk`), one row per device, Key = `aios:code:<device>`:
 
-- `<device>` = the computer's name, lower case, no spaces (`rmb-home-pro`, `rmbimac24`). Cloud sessions use `web`.
+- `<device>` = the computer's name, lower case, no spaces (`rmb-home-pro`; the work iMac reports `rmbimacm1`, and older notes call it `rmbimac24`: same Mac, keep one row). Cloud sessions use `web`.
 - Text, line 1: `@<ISO time>`. Then one numbered line per open item, newest first:
   `1. Short title: what is open and what happens next <https://link-to-the-session-or-file>`
   Start the text with `!` when it is waiting on Roni: `2. ! Deploy: waiting for your OK to push`.
@@ -44,6 +44,10 @@ Placement: AppNotes `sessions:learn` holds Roni's renames and re-files from the 
 | AIOS map | `aios.html` + `aios-data.js` | snapshot in `aios-data.js`; to-dos, feeds and health load live |
 | iPhone Tasks | `m/` | own service worker |
 | Mac menu bar | `mac/meetings.1m.js`, `mac/todos.2s.js` | SwiftBar plugins (JXA). Meetings: same rules as `meet/index.html`. Today: rotates today's calls + tasks, a due call flashes; rules as `m/index.html` (todayTasks, isCallTask). Change both sides together. Airtable read every 5 min max. Token in Keychain `tb-airtable`. Install / update on any Mac: `mac/install.sh` |
+| Mishnah | `mishnah.html` + `learning.js` | learning tracks, shared with the Dashboard and iPhone |
+
+Shared scripts (each file's header comment documents its API): `bills.js` Bills & Taxes (tracking only, never pays), `claudeq.js` Send-to-Claude status,
+`files.js` Files in Use, `guide.js` @Computer step guides, `invite.js` call invites (Roni presses Send), `photos.js` task photos.
 
 - The top-right page links are `nav.js` on every page. Add or reorder a page there, nowhere else.
 - Bump the `?v=` on a script tag when you change that script.
@@ -75,3 +79,8 @@ texts Roni each due call with the number on its own line. Don't reuse or overwri
 - Archive (`A`) is flat: one line per email (`makeSlim`), no project groups, full width. Every category except Kept has Archive all in its header and under its list.
 - Reply run (`runOpen`, the green button): the real mail one at a time, keyboard-first. Queue = drafts waiting for Approve, then Reply, Don't miss, Starred (`runQueue`); emails with a note Claude is still working on are left out. A reply typed there is a "Draft a reply: …" Note (rule 20), nothing more. The "real today / cleared" chip is per device (`gl.score`).
 - Never send, trash or unsubscribe from the page. Archive only on Roni's press.
+
+## 5. Prompt audit
+
+After a Claude Code update or a model change, run `/doctor prompt-audit` in this repo (needs Claude Code 2.1.283+). It reports first and edits only what Roni approves.
+Then update the "Tune-up" group under Skills in `aios-data.js` (date, what was fixed, what is open).
